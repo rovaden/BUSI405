@@ -89,7 +89,12 @@ pre{white-space:pre-wrap;font:13.5px/1.45 ui-monospace,monospace;margin:10px 0 0
 .fb a{color:var(--barn)}.radar svg{width:100%;height:auto;display:block;overflow:visible}
 .radar figcaption{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;font-size:14px;color:var(--soft);font-weight:700}
 .radar figcaption span{display:inline-flex;align-items:center;gap:6px}.radar figcaption i{display:inline-block;width:16px;height:10px;border-radius:3px}
-.radar figcaption i.dash{height:0;border-top:2px dashed var(--soft);border-radius:0}
+.radar figcaption i.band{border:1.5px dashed var(--soft);background:color-mix(in srgb,var(--soft) 14%,transparent)}
+.cut{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:14.5px;background:var(--card);border-radius:10px;overflow:hidden}
+.cut th,.cut td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.cut th{font-weight:800;color:var(--soft);font-size:13px}.cut td.ok{color:var(--good);font-weight:700}.cut td.no{color:var(--bad);font-weight:700}
+.cut .muted{font-size:12.5px}
+.checks{list-style:none;padding:0;margin:8px 0 0;font-size:14.5px;font-weight:700}.checks li{margin:4px 0}.checks .ok{color:var(--good)}.checks .no{color:var(--bad)}.checks .muted{font-weight:600;font-size:13.5px}
 @media(prefers-reduced-motion:reduce){.bob{animation:none}.meter i{transition:none}}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.pens{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.scene{aspect-ratio:16/9}.sign b{font-size:18px}.rv summary{grid-template-columns:90px minmax(0,1fr)}.rv summary span:last-child{grid-column:1/-1}}
@@ -157,7 +162,8 @@ const RULES=[
  "Chickens get scratch grains mixed with crushed oyster shell.",
  "Today is Tuesday. Start with the chickens."
 ];
-/* Stage 3: 25 situations, 5 per Big Five (OCEAN) trait, mixed together.
+/* Stage 3: 25 questions, 5 per Big Five (OCEAN) trait, mixed together: per trait, 4 job scenarios
+   plus 1 forced-choice pair (two equally reasonable answers) that rewords one of the scenarios.
    Each option is [text, trait score 1-5]. 5 = more of the trait (for N, 5 = more easily stressed).
    Each trait's result is the average of its 5 answers, on a 1-5 scale. */
 const TRAITS={
@@ -166,148 +172,176 @@ const TRAITS={
  E:{n:'Extraversion',lo:'Most comfortable with quieter, behind-the-scenes work.',mid:'Comfortable with people, but doesn\'t need the spotlight.',hi:'Energized by people and happy to lead a group.'},
  A:{n:'Agreeableness',lo:'Direct and quick to stand firm on their own view.',mid:'Cooperative, but will push back when it matters.',hi:'Patient, cooperative and considerate of others.'},
  N:{n:'Neuroticism',lo:'Stays calm and steady when things go sideways.',mid:'Feels the pressure but usually works through it.',hi:'Feels stress strongly and may get rattled under pressure.'}};
-/* The flyer's "Other traits": dependable and detail-focused (C), calm under pressure (low N),
-   patient (A) and friendly with visitors of all ages (E). Openness has no stated target, so a middle value. */
-const TARGET={O:3.5,C:5,E:4,A:4.5,N:1.5};
+/* Farm Hand Personality Profile (hiring team's target ranges and weights).
+   lo/hi: target band drawn on the chart. ok: scores counted as on target. w: weight in the match %.
+   Neuroticism is the reverse of emotional stability (N = 6 - stability), so stability 4-5 is N 1-2.
+   Extraversion's target is exactly 3; anything that rounds to 3 counts as on target. */
+const PROFILE={
+ C:{lo:4,hi:5,ok:[5,5],min:4,w:5,wl:'Highest',txt:'5 (minimum 4)'},
+ N:{lo:1,hi:2,ok:[1,2],w:4,wl:'High',txt:'1–2 (emotional stability 4–5)'},
+ A:{lo:3,hi:4,ok:[3,4],w:3,wl:'Medium',txt:'3–4'},
+ E:{lo:3,hi:3,ok:[2.5,3.5],w:2,wl:'Low',txt:'3'},
+ O:{lo:2,hi:4,ok:[2,4],w:1,wl:'Lowest',txt:'2–4'}};
+const PROFILE_ORDER=['C','N','A','E','O'];
+const statusOf=(k,s)=>{const p=PROFILE[k];
+ if(p.min)return s>=4.5?'On target':s>=p.min?'Meets minimum':'Below minimum';
+ return s<p.ok[0]?'Below range':s>p.ok[1]?'Above range':'In range'};
+const okStatus=st=>st==='On target'||st==='Meets minimum'||st==='In range';
+const profileMatch=b5=>{const w=b5.reduce((a,x)=>a+PROFILE[x.k].w,0);return Math.round(b5.reduce((a,x)=>a+PROFILE[x.k].w*x.fit,0)/w)};
 const levelOf=s=>s<1.8?'Low':s<2.6?'Moderately low':s<3.4?'Moderate':s<4.2?'Moderately high':'High';
 const VALUES=[
- {t:'O',q:"Bob asks the team for ideas to make the 11:00 visitor tour more interesting.",o:[
+ /* ----- Round 1 ----- */
+ {id:'o1',t:'O',q:"Bob asks the team for ideas to make the 11:00 visitor tour more interesting.",o:[
   ["Suggest one small change I've seen work before.",2],
   ["Brainstorm a few new stops, like letting kids help measure feed, and offer to test one.",5],
   ["The tour works fine; I'd keep it as it is.",1],
   ["Look up what other farms do and bring back a couple of options.",4]]},
- {t:'C',q:"Your shift ends in 10 minutes and the evening checklist isn't done: refill water, lock the gates and fill in the barn log.",o:[
+ {id:'c1',t:'C',q:"Your shift ends in 10 minutes and the evening checklist isn't done: refill water, lock the gates and fill in the barn log.",o:[
   ["Refill the water and lock the gates, and leave the log for tomorrow.",2],
   ["Head out on time; the next shift can finish it.",1],
   ["Do every item, double-check the gates, and stay a few extra minutes if needed.",5],
   ["Finish the whole list quickly without double-checking anything.",3]]},
- {t:'E',q:"A school group of 25 kids arrives for a tour and someone needs to lead them around the barns.",o:[
+ {id:'e1',t:'E',q:"A school group of 25 kids arrives for a tour and someone needs to lead them around the barns.",o:[
   ["Happy to lead it if a coworker helps out.",4],
   ["Stay out of sight until the group leaves.",1],
   ["Volunteer right away; I love getting a group of kids excited.",5],
   ["Let someone else lead while I keep the feeding on schedule behind the scenes.",2]]},
- {t:'A',q:"A coworker wants to change the order of the chores you share, and you think your way works better.",o:[
+ {id:'a1',t:'A',q:"A coworker wants to change the order of the chores you share, and you think your way works better.",o:[
   ["Tell them their idea is wrong and take it to the supervisor.",1],
   ["Explain my reasons and work out a middle ground together.",4],
   ["Keep doing it my way; I know it works.",2],
-  ["Hear them out and try their way for a week, then compare.",5]]},
- {t:'N',q:"A goat slips out of its pen during a visitor tour and starts trotting toward the parking lot.",o:[
+  ["Go along with their way so we don't argue about it.",5]]},
+ {id:'n1',t:'N',q:"A goat slips out of its pen during a visitor tour and starts trotting toward the parking lot.",o:[
   ["My heart races, but I radio for help and follow the escape plan.",2],
   ["Freeze and worry I'll be blamed; wait for someone else to handle it.",5],
   ["Stay calm, ask visitors to step back, and lead the goat back with a feed bucket.",1],
   ["Panic a little and chase after it, shouting for help.",4]]},
 
- {t:'O',q:"At Barn University, the trainer offers an optional session on a new way to rotate the animals between pastures.",o:[
+ /* ----- Round 2 ----- */
+ {id:'o2',t:'O',q:"At Barn University, the trainer offers an optional session on a new way to rotate the animals between pastures.",o:[
   ["Skip it unless it becomes part of my job.",2],
   ["Skip it; the way we do it now works.",1],
   ["Go if I have time, mostly out of curiosity.",4],
   ["Sign up right away; I like learning new ways of doing things.",5]]},
- {t:'C',q:"Your alarm didn't go off and you're going to be 10 minutes late for the 6:00 morning feed.",o:[
-  ["Text my supervisor right away, then hurry in and catch up on the schedule.",5],
-  ["Take my time; ten minutes won't matter to the animals.",1],
-  ["Hurry in and explain when I get there.",3],
-  ["Come in late and not mention it.",2]]},
- {t:'E',q:"It's your first day with your veteran buddy.",o:[
-  ["Keep to myself and just do what I'm shown.",1],
-  ["Introduce myself and ask a few questions as we work.",4],
-  ["Chat the whole morning and ask about everyone on the team.",5],
-  ["Mostly listen and watch until I know the routine.",2]]},
- {t:'A',q:"On the tour, a visitor asks the same question you answered five minutes ago.",o:[
-  ["Answer briefly and keep the tour moving.",3],
-  ["Answer again patiently, maybe explaining it a different way.",5],
-  ["Pretend I didn't hear and move to the next stop.",1],
-  ["Remind them I already covered that.",2]]},
- {t:'N',q:"It's 95°F, the water line to the goat barn breaks, and the 11:00 tour is arriving.",o:[
-  ["Get flustered and snap at a coworker.",4],
-  ["Take a breath, set up water buckets, and tell my supervisor.",1],
-  ["Feel overwhelmed and need to step away for a while.",5],
-  ["Feel stressed but work through it step by step.",2]]},
-
- {t:'O',q:"A veteran farm hand stacks hay a different way from how you learned in training.",o:[
-  ["Ask why they do it that way and try it myself.",5],
-  ["Stick with what I know; switching methods slows me down.",1],
-  ["Try it once and see which works better.",4],
-  ["Keep doing it the training way unless I'm told to change.",2]]},
- {t:'C',q:"You're about to mix the morning ration and the feed scale is broken.",o:[
-  ["Eyeball it; I've done it enough times.",2],
-  ["Measure with a scoop I've checked against a known weight.",4],
-  ["Skip mixing and give everyone plain hay today.",1],
-  ["Stop, report it, and borrow a scale from another barn before mixing.",5]]},
- {t:'E',q:"At lunch, the whole crew sits together at the picnic table.",o:[
+ /* Rigidity check: a good hand breaks routine when an animal or visitor is in danger. */
+ {id:'c2',t:'C',q:"You're halfway through the 4:00 evening feed when you see a young visitor climbing over the fence into the pig pen while their parent looks away.",o:[
+  ["Finish the feed on schedule first, then go check on the child.",5,'rigid'],
+  ["Get the child out safely, then finish the feed and note the delay in the barn log.",5],
+  ["Shout for the parent and let them deal with it.",2],
+  ["Get the child out, then finish the feed whenever I get to it.",3]]},
+ {id:'e2',t:'E',q:"At lunch, the whole crew sits together at the picnic table.",o:[
   ["Join them and listen in.",3],
   ["Eat alone in my car to recharge.",1],
   ["Join them and get the conversation going.",5],
   ["Eat quickly with them, then go check on my barn.",2]]},
- {t:'A',q:"A coworker is struggling to get a stubborn goat back into its pen. You're in the middle of your own chores.",o:[
-  ["Not my section; keep working.",1],
-  ["Call out a tip from where I am.",2],
-  ["Drop what I'm doing and go help.",5],
-  ["Finish my current step, then go help.",4]]},
- {t:'N',q:"Your supervisor points out a mistake you made in the barn log.",o:[
+ {id:'a2',t:'A',q:"A visitor on the tour asks if their kids can feed the pigs the candy from their bag.",o:[
+  ["Let them this once; I don't want to upset a visitor.",5],
+  ["Tell them they should have read the sign.",1],
+  ["Say no kindly, explain that candy can make the pigs sick, and offer an approved feed cup.",4],
+  ["Say no and move the tour along.",2]]},
+ {id:'n2',t:'N',q:"At the 4:00 feed, two goats start butting heads hard over the feeder while visitors watch.",o:[
+  ["Get rattled and yell at the goats to stop.",4],
+  ["Calmly separate them with a gate panel, spread the feed out, and note it in the log.",1],
+  ["Back away and wait for someone else to deal with it.",5],
+  ["Feel nervous, but separate them the way I was trained.",2]]},
+
+ /* ----- Round 3 ----- */
+ {id:'o3',t:'O',q:"A veteran farm hand stacks hay a different way from how you learned in training.",o:[
+  ["Ask why they do it that way and try it myself.",5],
+  ["Stick with what I know; switching methods slows me down.",1],
+  ["Try it once and see which works better.",4],
+  ["Keep doing it the training way unless I'm told to change.",2]]},
+ {id:'c3',t:'C',q:"You're about to mix the morning ration and the feed scale is broken.",o:[
+  ["Eyeball it; I've done it enough times.",2],
+  ["Measure with a scoop I've checked against a known weight.",4],
+  ["Skip mixing and give everyone plain hay today.",1],
+  ["Stop, report it, and borrow a scale from another barn before mixing.",5]]},
+ {id:'e3',t:'E',q:"Your supervisor lets you pick your assignment for next week.",o:[
+  ["Barn work only; I like working on my own.",1],
+  ["Visitor tours every day; I like being around people.",5],
+  ["Mostly barn work, with a tour now and then.",2],
+  ["An even mix of barn work and tours.",3]]},
+ {id:'a3',t:'A',q:"On the tour, a visitor asks the same question you answered five minutes ago.",o:[
+  ["Answer briefly and keep the tour moving.",3],
+  ["Answer again patiently, maybe explaining it a different way.",5],
+  ["Pretend I didn't hear and move to the next stop.",1],
+  ["Remind them I already covered that.",2]]},
+ {id:'n3',t:'N',q:"Your supervisor points out a mistake you made in the barn log.",o:[
   ["Fix it, but it bugs me for the rest of the day.",3],
   ["Thank them, fix it, and move on.",1],
   ["Get defensive and explain why it wasn't my fault.",4],
   ["Worry all night that I'm going to be let go.",5]]},
 
- {t:'O',q:"Once you're trained, you get your own barn to run your way.",o:[
-  ["Change nothing; if it isn't broken, don't fix it.",1],
-  ["Rethink the whole layout to see if a new setup saves steps.",5],
-  ["Keep the setup the last person used; it's familiar.",2],
-  ["Fix a few things that have bugged me before.",3]]},
- {t:'C',q:"A big feed delivery arrives on Friday afternoon and needs to be stacked and recorded.",o:[
-  ["Stack it and let someone else do the paperwork.",2],
-  ["Stack it, check the count against the invoice, and log it.",5],
-  ["Leave the bags by the door for Monday.",1],
-  ["Stack it and log it; the count is probably right.",3]]},
- {t:'E',q:"A family on the tour seems shy and hangs back from the group.",o:[
-  ["Let them hang back; they'll join in if they want to.",2],
-  ["Walk over, crack a joke, and invite the kids to help feed the chickens.",5],
-  ["Focus on the rest of the group.",1],
-  ["Smile and wave them closer when there's room.",4]]},
- {t:'A',q:"A teammate takes credit in a team meeting for an idea you suggested.",o:[
-  ["Mention to them privately that it was my idea.",3],
-  ["Stop sharing ideas with them.",1],
-  ["Let it go; what matters is that the farm got better.",5],
-  ["Correct them in front of the team.",2]]},
- {t:'N',q:"At the 9:00 barn check you notice a sheep limping.",o:[
-  ["Worry it's something I did and keep checking on it instead of doing my chores.",4],
-  ["Feel uneasy, but flag it and check back later.",2],
-  ["Note the details, flag it to my supervisor right away, and keep the routine going.",1],
-  ["Get so upset I can't focus for the rest of the shift.",5]]},
-
- {t:'O',q:"A visitor asks you a question about goat behavior that you can't answer.",o:[
+ /* ----- Round 4 ----- */
+ {id:'o4',t:'O',q:"A visitor asks you a question about goat behavior that you can't answer.",o:[
   ["Give the standard tour answer and move on.",2],
   ["Tell them I'll ask a coworker.",3],
   ["Say I'm not sure, then look it up later because now I'm curious too.",5],
   ["Tell them that's not something farm hands need to know.",1]]},
- {t:'C',q:"You're filling in the barn log and see that the last shift's entry is only half done.",o:[
+ {id:'c4',t:'C',fc:1,pair:'c1',q:"Which sounds more like you?",o:[
+  ["I work quickly and trust my first pass so I can move on to the next job.",2],
+  ["I double-check my work, even at the end of a long shift.",4]]},
+ {id:'e4',t:'E',q:"A family on the tour seems shy and hangs back from the group.",o:[
+  ["Let them hang back; they'll join in if they want to.",2],
+  ["Walk over, crack a joke, and invite the kids to help feed the chickens.",5],
+  ["Focus on the rest of the group.",1],
+  ["Smile and wave them closer when there's room.",4]]},
+ {id:'a4',t:'A',q:"At handoff, you notice your coworker skipped the barn log for the morning feed again.",o:[
+  ["Report them to the supervisor without saying anything to them.",1],
+  ["Let it slide; I don't want to make things awkward.",5],
+  ["Remind them privately and offer to help fill it in.",4],
+  ["Tell them straight out that it's their job and they need to fix it.",2]]},
+ {id:'n4',t:'N',q:"Your 6:00 shift starts in freezing sleet, and the barn door latch is frozen shut.",o:[
+  ["Feel miserable and call my supervisor to say I can't get in.",5],
+  ["Grumble a little, but work it open and get going.",2],
+  ["Grab the de-icer, get it open, and start the feed a few minutes late.",1],
+  ["Get stressed about running late and rush through the feed.",4]]},
+
+ /* ----- Round 5 ----- */
+ {id:'o5',t:'O',fc:1,pair:'o3',q:"Which sounds more like you?",o:[
+  ["I like finding new ways to do a job, even when the old way works.",4],
+  ["I like a routine I can count on, done the same way every time.",2]]},
+ {id:'c5',t:'C',q:"You're filling in the barn log and see that the last shift's entry is only half done.",o:[
   ["Leave it; it's their entry.",2],
   ["Fill in what I can confirm and ask them about the rest.",5],
   ["I don't usually read the log closely anyway.",1],
   ["Add a note that the entry is incomplete.",4]]},
- {t:'E',q:"Bob asks for someone to give a short welcome talk at the farm's open house.",o:[
-  ["Offer to set up chairs instead.",2],
-  ["Raise my hand; I'd enjoy it.",5],
-  ["Hope I'm not picked.",1],
-  ["Do it if nobody else wants to.",3]]},
- {t:'A',q:"A coworker asks to swap a weekend shift with you at the last minute.",o:[
-  ["Say yes, even though it's a hassle.",5],
-  ["Say no and remind them they never return favors.",1],
-  ["Say yes if they'll cover one of mine later.",3],
-  ["Say no; I have plans.",2]]},
- {t:'N',q:"A visitor complains loudly to Bob that you were rude to them, which isn't true.",o:[
-  ["Get upset and argue with the visitor.",5],
-  ["Feel annoyed, but explain calmly.",2],
-  ["Stay calm and give Bob my side when he asks.",1],
-  ["Feel anxious about it for days.",4]]}
+ {id:'e5',t:'E',fc:1,pair:'e2',q:"Which sounds more like you?",o:[
+  ["I get my energy from quiet work on my own.",2],
+  ["I get my energy from talking with people.",4]]},
+ {id:'a5',t:'A',fc:1,pair:'a4',q:"Which sounds more like you?",o:[
+  ["I'd rather say what needs to be said, even if it's uncomfortable.",2],
+  ["I'd rather keep the peace, even if something bugs me.",4]]},
+ {id:'n5',t:'N',fc:1,pair:'n3',q:"Which sounds more like you?",o:[
+  ["I take mistakes to heart, so they stick with me for a while.",4],
+  ["I stay steady when things go wrong and move on quickly.",2]]}
 ];
+/* Quiz accuracy checks (from the Personality Profile): forced-choice pairs repeat a scenario
+   in different words, and the rigidity scenario (c2) flags sticking to routine when someone is in danger. */
+function quizChecks(){const by=Object.fromEntries(S.vals.map(v=>[v.id,v]));
+ const pairs=VALUES.filter(v=>v.pair).map(v=>{const a=by[v.pair],b=by[v.id];if(!a||!b)return null;
+  const bad=(a.lvl>=4&&b.lvl<=2)||(a.lvl<=2&&b.lvl>=4);
+  return {t:v.t,n:TRAITS[v.t].n,ok:!bad,a:a.text,b:b.text}}).filter(Boolean);
+ const rigid=S.vals.some(v=>v.flag==='rigid');
+ const agree=pairs.filter(p=>p.ok).length;
+ return {pairs,agree,total:pairs.length,reliable:pairs.length-agree<2,rigid}}
 const ocean=()=>Object.keys(TRAITS).map(k=>{const xs=S.vals.filter(v=>v.t===k);
  const s=xs.length?Math.round(xs.reduce((a,v)=>a+v.lvl,0)/xs.length*10)/10:1;
  const label=levelOf(s);
- return {k,n:TRAITS[k].n,score:s,target:TARGET[k],label,desc:s<2.6?TRAITS[k].lo:s<3.4?TRAITS[k].mid:TRAITS[k].hi,
-  fit:Math.round((1-Math.abs(s-TARGET[k])/4)*100)}});
+ const p=PROFILE[k],dist=s<p.ok[0]?p.ok[0]-s:s>p.ok[1]?s-p.ok[1]:0,status=statusOf(k,s);
+ return {k,n:TRAITS[k].n,score:s,label,desc:s<2.6?TRAITS[k].lo:s<3.4?TRAITS[k].mid:TRAITS[k].hi,
+  lo:p.lo,hi:p.hi,target:p.txt,weight:p.wl,status,ok:okStatus(status),fit:Math.round((1-dist/4)*100)}});
 
-/* Pentagon radar chart: candidate scores (green fill) over the flyer's Farm Hand profile (dashed). */
+/* Hiring team's cutoff table, in the profile's priority order. */
+function cutoffTable(b5){const by=Object.fromEntries(b5.map(x=>[x.k,x]));
+ return `<table class="cut"><thead><tr><th>Trait</th><th>Score</th><th>Target</th><th>Weight</th><th>Result</th></tr></thead><tbody>${PROFILE_ORDER.map(k=>{const x=by[k];if(!x)return '';
+  return `<tr><td><b>${x.k}</b> · ${x.n}${k==='N'?`<br><span class="muted">emotional stability ${(6-x.score).toFixed(1)}</span>`:''}</td><td>${x.score.toFixed(1)}</td><td>${x.target}</td><td>${x.weight}</td><td class="${x.ok?'ok':'no'}">${x.ok?'✓':'✗'} ${x.status}</td></tr>`}).join('')}</tbody></table>`}
+
+function checksHtml(c){if(!c)return '';
+ return `<ul class="checks"><li class="${c.reliable?'ok':'no'}">${c.reliable?'✓':'✗'} Consistency: ${c.agree} of ${c.total} reworded pairs agree${c.reliable?'':'. Answers may be unreliable'}${c.pairs.filter(x=>!x.ok).map(x=>`<br><span class="muted">${esc(x.n)}: “${esc(x.a)}” vs “${esc(x.b)}”</span>`).join('')}</li>
+ <li class="${c.rigid?'no':'ok'}">${c.rigid?'✗ Rigidity: kept to the feed schedule while a child was in the pig pen':'✓ Rigidity: broke routine when a visitor was in danger'}</li></ul>`}
+
+/* Pentagon radar chart: candidate scores (green fill) over the Farm Hand target range (dashed band). */
 function radar(b5){const W=500,H=300,cx=250,cy=158,R=110,ang=i=>-Math.PI/2+i*2*Math.PI/5;
  const pt=(i,v)=>{const r=R*(v-0)/5;return [cx+r*Math.cos(ang(i)),cy+r*Math.sin(ang(i))]};
  const poly=f=>b5.map((x,i)=>pt(i,f(x)).map(n=>n.toFixed(1)).join(',')).join(' ');
@@ -317,13 +351,13 @@ function radar(b5){const W=500,H=300,cx=250,cy=158,R=110,ang=i=>-Math.PI/2+i*2*M
  const labels=b5.map((x,i)=>{const [lx,ly]=pt(i,6);const anchor=Math.abs(lx-cx)<8?'middle':lx<cx?'end':'start';
   return `<text x="${lx}" y="${ly+(i===0?0:4)}" text-anchor="${anchor}" font-size="13" font-weight="700" fill="var(--ink)">${x.n}</text><text x="${lx}" y="${ly+(i===0?15:19)}" text-anchor="${anchor}" font-size="12" fill="var(--soft)">${x.score.toFixed(1)} / 5</text>`}).join('');
  const dots=b5.map((x,i)=>{const [px,py]=pt(i,x.score);
-  return `<g><title>${x.n}: ${x.score.toFixed(1)} of 5 (${x.label}). Farm Hand profile: ${x.target}</title><circle cx="${px}" cy="${py}" r="14" fill="transparent"/><circle cx="${px}" cy="${py}" r="5" fill="var(--hill2)" stroke="var(--card)" stroke-width="2"/></g>`}).join('');
+  return `<g><title>${x.n}: ${x.score.toFixed(1)} of 5 (${x.label}). Farm Hand target: ${x.target}</title><circle cx="${px}" cy="${py}" r="14" fill="transparent"/><circle cx="${px}" cy="${py}" r="5" fill="var(--hill2)" stroke="var(--card)" stroke-width="2"/></g>`}).join('');
  return `<figure class="radar"><svg viewBox="0 -14 ${W} ${H+14}" role="img" aria-label="Big Five radar chart. ${b5.map(x=>`${x.n} ${x.score.toFixed(1)} of 5`).join(', ')}.">
   ${grid}${spokes}${ticks}
-  <polygon points="${poly(x=>x.target)}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+  <path d="M${poly(x=>x.hi)}Z M${poly(x=>x.lo)}Z" fill="var(--soft)" fill-opacity=".14" fill-rule="evenodd" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="5 4" stroke-linejoin="round"/>
   <polygon points="${poly(x=>x.score)}" fill="var(--hill2)" fill-opacity=".22" stroke="var(--hill2)" stroke-width="2" stroke-linejoin="round"/>
   ${dots}${labels}</svg>
-  <figcaption><span><i style="background:var(--hill2)"></i>Your answers</span><span><i class="dash"></i>Farm Hand profile from our job posting</span></figcaption></figure>`}
+  <figcaption><span><i style="background:var(--hill2)"></i>Your answers</span><span><i class="band"></i>Farm Hand target range</span></figcaption></figure>`}
 
 /* ---------- Platform (results database) ---------- */
 let DB=null,USER=null,UID=null,CANEDIT=false,PRIOR=null,REV=null,revUnsub=null,revQ='';
@@ -360,7 +394,7 @@ function intro(){scene.innerHTML=sceneIntro();
  if(PRIOR){app.innerHTML=`<h2>You've already played</h2><p>Our records show you finished the game as <b>Candidate #${esc(PRIOR.candidateId)}</b>. Each person plays once, so there's nothing more to do. Thanks!</p>`;return}
  app.innerHTML=`<h2>Welcome to the Farm Skills Challenge!</h2>
  <p>Thanks for applying to be a <b>Farm Hand</b> at Bob's Farm at Granville, a working farm that welcomes visitors every week. This challenge is step 2 of our hiring process and has three parts:</p>
- <p><b>1. Mix the feed</b>, five feed-mixing math problems.<br><b>2. Feeding time</b>, mix each ration and feed the animals by the feed chart.<br><b>3. What would you do?</b>, 25 quick situations from a day on the farm.</p>
+ <p><b>1. Mix the feed</b>, five feed-mixing math problems.<br><b>2. Feeding time</b>, mix each ration and feed the animals by the feed chart.<br><b>3. What would you do?</b>, 25 quick questions about a day on the farm.</p>
  <p class="muted">It takes about 25 minutes. Scratch paper is fine; no calculators please. You'll get a candidate number when you start.</p>
  <label for="nm"><b>Your full name</b></label>
  <input id="nm" type="text" autocomplete="name" placeholder="First and last name" value="${esc(S.name)}">
@@ -442,13 +476,13 @@ window.addEventListener('pointerup',endDrag);window.addEventListener('pointercan
 
 /* ---------- Stage 3 ---------- */
 function vals(){scene.innerHTML=sceneVals();const v=VALUES[S.vi];
- app.innerHTML=`<p class="muted"><b>Stage 3 · What would you do?</b> · Situation ${S.vi+1} of ${VALUES.length}</p>
+ app.innerHTML=`<p class="muted"><b>Stage 3 · What would you do?</b> · Question ${S.vi+1} of ${VALUES.length}</p>
  <div class="meter"><i style="width:${S.vi/VALUES.length*100}%"></i></div>
- <p class="q">${v.q}</p><p class="muted" style="margin-top:-6px">Pick the answer closest to what you would really do. There are no trick questions.</p>
+ <p class="q">${v.q}</p><p class="muted" style="margin-top:-6px">${v.fc?'Both are good answers. Pick the one that fits you better.':'Pick the answer closest to what you would really do. There are no trick questions.'}</p>
  <div class="opts" role="radiogroup">${v.o.map((o,i)=>`<button class="opt ${S.pick===i?'sel':''}" role="radio" aria-checked="${S.pick===i}" data-i="${i}">${o[0]}</button>`).join('')}</div>
- <div class="row"><button class="btn" id="nx" ${S.pick===null?'disabled':''}>${S.vi===VALUES.length-1?'See my results':'Next situation'}</button></div>`;
+ <div class="row"><button class="btn" id="nx" ${S.pick===null?'disabled':''}>${S.vi===VALUES.length-1?'See my results':'Next question'}</button></div>`;
  app.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{S.pick=+b.dataset.i;vals()}));
- $('#nx').addEventListener('click',()=>{S.vals.push({q:S.vi+1,t:v.t,pick:S.pick,text:v.o[S.pick][0],lvl:v.o[S.pick][1]});S.pick=null;S.vi++;
+ $('#nx').addEventListener('click',()=>{S.vals.push({q:S.vi+1,id:v.id,t:v.t,fc:!!v.fc,pick:S.pick,text:v.o[S.pick][0],lvl:v.o[S.pick][1],flag:v.o[S.pick][2]||''});S.pick=null;S.vi++;
   if(S.vi>=VALUES.length){S.end=Date.now();S.screen='done';S.rec=record();save()}render()})}
 
 /* ---------- Scoring ---------- */
@@ -462,9 +496,11 @@ function record(){
  const washAfterPigs=pigAt>-1&&S.log.slice(pigAt+1).some(e=>e.t==='wash');
  const forbidden=F.filter(x=>x.items.some(i=>i==='candy'||i==='lettuce')).length;
  const feedPts=food+order+(washBefore?1:0)+(washAfterPigs?1:0),feedMax=12;
- const big5=ocean(),v=Math.round(big5.reduce((a,x)=>a+x.fit,0)/big5.length),vMax=100;
+ const big5=ocean(),v=profileMatch(big5),vMax=100;
  const pct=(a,b)=>Math.round(a/b*100);
- const oceanStr=big5.map(x=>`${x.k} ${x.score.toFixed(1)}`).join('; ');
+ const cC=big5.find(x=>x.k==='C'),cutoff=cC.score>=PROFILE.C.min?'pass':'fail',offTarget=big5.filter(x=>!x.ok).map(x=>x.n);
+ const by=Object.fromEntries(big5.map(x=>[x.k,x])),qc=quizChecks();
+ const oceanStr=PROFILE_ORDER.map(k=>`${k} ${by[k].score.toFixed(1)} (${by[k].status.toLowerCase()})`).join('; ')+` | match ${v}% | C minimum 4: ${cutoff} | consistency ${qc.agree}/${qc.total} | rigidity: ${qc.rigid?'flag':'ok'}`;
  const overall=Math.round((pct(m,5)+pct(feedPts,feedMax)+pct(v,vMax))/3);
  const rating=overall>=85?'Strong fit':overall>=65?'Worth an interview':'Needs a closer look';
  const minutes=Math.max(1,Math.round((S.end-S.start)/60000));
@@ -472,18 +508,22 @@ function record(){
   `Stage 1, Basic math: ${m}/5`,...S.math.map(x=>`  Q${x.q} (${x.level}): answered ${x.given}, correct ${x.correct} ${x.ok?'✓':'✗'}`),``,
   `Stage 2, Following instructions: ${feedPts}/${feedMax}`,`  Correct meals: ${food}/5 · Correct order: ${order}/5 · Washed before feeding: ${washBefore?'yes':'no'} · Washed after pigs: ${washAfterPigs?'yes':'no'}`,
   `  Forbidden foods given (candy or lettuce): ${forbidden}`,...S.log.map((e,i)=>`  ${i+1}. ${e.t==='wash'?'Washed hands':`${NAMES[e.a]} ← ${e.items.map(ingName).join(' + ')}`}`),``,
-  `Stage 3, What would you do? (Big Five / OCEAN): ${v}% match to the Farm Hand profile`,
-  ...big5.map(x=>`  ${x.k} · ${x.n}: ${x.score.toFixed(1)} / 5 (${x.label}; job posting looks for about ${x.target}). ${x.desc}`),``,
-  `Stage 3 answers (trait score 1-5 for each)`,...S.vals.map(x=>`  S${x.q} [${x.t}] ${x.lvl}: ${x.text}`)].join('\n');
+  `Stage 3, What would you do? (Big Five / OCEAN): ${v}% weighted match to the Farm Hand Personality Profile`,
+  `  Conscientiousness cutoff (minimum 4): ${cutoff==='pass'?'PASS':'FAIL'} (${cC.score.toFixed(1)})`,
+  `  Off target: ${offTarget.length?offTarget.join(', '):'none'}`,
+  `  Consistency check: ${qc.agree} of ${qc.total} reworded pairs agree${qc.reliable?'':' (answers may be unreliable)'}`,...qc.pairs.filter(x=>!x.ok).map(x=>`    ✗ ${x.n}: "${x.a}" vs "${x.b}"`),
+  `  Rigidity check: ${qc.rigid?'FLAG (kept to the feed schedule while a child was in the pig pen)':'ok (broke routine when a visitor was in danger)'}`,
+  ...PROFILE_ORDER.map(k=>{const x=by[k];return `  ${x.ok?'✓':'✗'} ${x.k} · ${x.n}: ${x.score.toFixed(1)} / 5${k==='N'?` (emotional stability ${(6-x.score).toFixed(1)})`:''} · target ${x.target} · weight ${x.weight} · ${x.status}. ${x.desc}`}),``,
+  `Stage 3 answers (trait score 1-5 for each; FC = forced-choice pair)`,...S.vals.map(x=>`  S${x.q} [${x.t}${x.fc?' FC':''}] ${x.lvl}: ${x.text}${x.flag?' (rigidity flag)':''}`)].join('\n');
  return {candidateId:S.id,name:S.name,startedAt:new Date(S.start).toISOString(),finishedAt:new Date(S.end).toISOString(),minutes,overall,rating,
-  mathScore:m,mathMax:5,feedScore:feedPts,feedMax,valuesScore:v,valuesMax:vMax,forbiddenFoods:forbidden,ocean:oceanStr,big5,
+  mathScore:m,mathMax:5,feedScore:feedPts,feedMax,valuesScore:v,valuesMax:vMax,forbiddenFoods:forbidden,ocean:oceanStr,big5,cutoff,checks:qc,
   math:S.math,feedLog:S.log,values:S.vals,summary,
   pm:pct(m,5),pf:pct(feedPts,feedMax),pv:pct(v,vMax)}}
 
 async function save(){const r=S.rec;S.saved='saving';
  try{
   if(DB){const key=CANEDIT?'c'+r.candidateId:UID;await DB.collection('results').doc(key).set(r);S.saved='ok'}
-  else if(RESULTS_URL){await fetch(RESULTS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...r,math:undefined,feedLog:undefined,values:undefined,big5:undefined})});S.saved='ok'}
+  else if(RESULTS_URL){await fetch(RESULTS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...r,math:undefined,feedLog:undefined,values:undefined,big5:undefined,checks:undefined})});S.saved='ok'}
   else S.saved='none';
  }catch(e){S.saved='err'}
  if(S.screen==='done')render(false)}
@@ -502,12 +542,14 @@ function done(){scene.innerHTML=sceneIntro();const r=S.rec;
   <div><span>Stage 3 · What would you do? (match to the Farm Hand profile)</span><b class="n">${r.valuesScore}%</b><div class="meter" style="grid-column:1/-1"><i style="width:${r.pv}%"></i></div></div>
  </div>
  <h3 style="margin-top:22px">Your OCEAN report</h3>
- <p class="muted" style="margin:6px 0 0">Your answers to the 25 situations, scored 1 to 5 on each of the Big Five personality traits. The dashed outline shows the Farm Hand traits from our job posting: dependable and detail-focused, calm under pressure, patient, and friendly with visitors. This is an estimate, not a clinical personality test, and no trait is good or bad on its own.</p>
+ <p class="muted" style="margin:6px 0 0">Your answers to the 25 questions, scored 1 to 5 on each of the Big Five personality traits. The shaded band shows the target range for a Farm Hand. Every trait has benefits and costs, so the goal is the right level for the job, not the highest score. This is an estimate, not a clinical personality test, and no trait is good or bad on its own.</p>
  ${radar(r.big5)}
  <div class="res">${r.big5.map(x=>`<div><span><b>${x.k}</b> · ${x.n}</span><b class="n">${x.score.toFixed(1)} / 5 · ${x.label}</b><div class="meter" style="grid-column:1/-1"><i style="width:${x.score/5*100}%"></i></div><span class="muted" style="grid-column:1/-1;font-size:14.5px">${x.desc}</span></div>`).join('')}</div>
  <p class="fb">What's next: the hiring team reviews every result, and selected candidates are invited to an interview. Every candidate gets the same questions, scored the same way. Questions? Email <a href="mailto:jstinson@bobsfarm.com">jstinson@bobsfarm.com</a>.</p>
  ${r.forbiddenFoods?`<p class="fb no">Heads up for the hiring team: ${r.forbiddenFoods} animal${r.forbiddenFoods>1?'s were':' was'} given a food the chart says never to give.</p>`:''}
- <details><summary>Full results for the hiring team</summary><pre>${esc(r.summary)}</pre>
+ <details><summary>Full results for the hiring team</summary>
+ ${r.cutoff==='fail'?`<p class="fb no">Below the Conscientiousness minimum of 4 (scored ${r.big5.find(x=>x.k==='C').score.toFixed(1)}).</p>`:''}
+ ${cutoffTable(r.big5)}${checksHtml(r.checks)}<pre>${esc(r.summary)}</pre>
  <div class="row"><button class="btn" id="cp">Copy results</button><span class="muted" id="cpm"></span></div></details>
  <div class="row"><button class="btn alt" id="again">Start over for a new candidate</button>${CANEDIT&&DB?'<button class="btn alt" id="rv">Hiring team: view results</button>':''}</div>`;
  $('#cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(r.summary);$('#cpm').textContent='Copied!'}catch(e){const sel=getSelection();sel.selectAllChildren($('pre'));$('#cpm').textContent='Text selected; press Ctrl/Cmd + C.'}});
@@ -530,7 +572,7 @@ function review(){scene.innerHTML=sceneIntro();
 function drawRev(){const el=$('#rl');if(!el||!REV)return;const q=revQ.trim().toLowerCase().replace(/^#/,'');
  const rows=REV.filter(r=>!q||String(r.candidateId).includes(q)||String(r.name).toLowerCase().includes(q));
  el.innerHTML=!REV.length?'<p class="muted">No candidates have finished yet.</p>':!rows.length?'<p class="muted">No candidate matches that search.</p>':
-  rows.map(r=>`<details class="rv"><summary><span>#${esc(r.candidateId)}</span><span>${esc(r.name)} <span class="muted" style="font-weight:600">· ${esc(new Date(r.finishedAt).toLocaleDateString())}</span></span><span>${esc(r.overall)}% · ${esc(r.rating)}</span></summary>${r.big5?radar(r.big5):''}<pre>${esc(r.summary)}</pre></details>`).join('')}
+  rows.map(r=>`<details class="rv"><summary><span>#${esc(r.candidateId)}</span><span>${esc(r.name)} <span class="muted" style="font-weight:600">· ${esc(new Date(r.finishedAt).toLocaleDateString())}</span></span><span>${esc(r.overall)}% · ${esc(r.rating)}</span></summary>${r.big5?radar(r.big5)+cutoffTable(r.big5)+checksHtml(r.checks):''}<pre>${esc(r.summary)}</pre></details>`).join('')}
 
 render();
 
