@@ -1,6 +1,6 @@
-candidateId,name,startedAt,finishedAt,minutes,overall,rating,mathScore,feedScore,valuesScore,forbiddenFoods,summary,ocean
-"000000","TEST ROW (delete me)","","2026-11-30T15:27:18.206Z","","0","","","","","",""
-"235908","ex ample","2026-11-30T21:20:30.913Z","2026-11-30T21:41:49.928Z","21","92","Strong fit","4","12","95","0","Bob's Farm at Granville · Farm Skills Challenge results
+"Candidate #","Name","Finished (Eastern)","Minutes","Overall %","Rating","Math (of 5)","Feeding (of 12)","Forbidden foods given","Personality match %","Conscientiousness minimum (4)","Conscientiousness (target 5)","Neuroticism (target 1-2)","Agreeableness (target 3-4)","Extraversion (target 3)","Openness (target 2-4)","Consistency check","Rigidity check","Full report"
+"000000","TEST ROW (delete me)","Nov 30, 2026 10:27 AM","","0","","","","","","","","","","","","","",""
+"235908","ex ample","Nov 30, 2026 4:41 PM","21","92","Strong fit","4","12","0","95","PASS (5.0)","5.0 (on target)","1.2 (in range; emotional stability 4.8)","4.2 (above range)","4.2 (above range)","3.8 (in range)","n/a (earlier quiz version)","n/a (earlier quiz version)","Bob's Farm at Granville · Farm Skills Challenge results
 Candidate #235908: ex ample
 Completed: 11/30/2026, 4:41:49 PM (21 min)
 Overall: 92% (Strong fit)

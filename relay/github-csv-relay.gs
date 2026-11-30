@@ -1,5 +1,5 @@
 /**
- * Bob's Farms Hiring Game: results relay.
+ * Bob's Farm at Granville, Farm Skills Challenge: results relay.
  * Receives each finished game from the website and adds it as one row to
  * data/results.csv in your GitHub repository. Your GitHub token stays here,
  * hidden in Script Properties, never in the public website.
@@ -15,8 +15,30 @@ function env_(name, fallback) {
   throw new Error('Add ' + name + ' under Project Settings > Script Properties.');
 }
 
-const COLUMNS = ['candidateId', 'name', 'startedAt', 'finishedAt', 'minutes', 'overall', 'rating',
-  'mathScore', 'feedScore', 'valuesScore', 'forbiddenFoods', 'summary', 'ocean'];
+// Spreadsheet columns: [header shown in the CSV, field sent by the game].
+// Hiring-relevant columns first; the long full report goes last.
+const COLUMNS = [
+  ['Candidate #',                   'candidateId'],
+  ['Name',                          'name'],
+  ['Finished (Eastern)',            'finishedAt'],
+  ['Minutes',                       'minutes'],
+  ['Overall %',                     'overall'],
+  ['Rating',                        'rating'],
+  ['Math (of 5)',                   'mathScore'],
+  ['Feeding (of 12)',               'feedScore'],
+  ['Forbidden foods given',         'forbiddenFoods'],
+  ['Personality match %',           'valuesScore'],
+  ['Conscientiousness minimum (4)', 'cutoffText'],
+  ['Conscientiousness (target 5)',  'traitC'],
+  ['Neuroticism (target 1-2)',      'traitN'],
+  ['Agreeableness (target 3-4)',    'traitA'],
+  ['Extraversion (target 3)',       'traitE'],
+  ['Openness (target 2-4)',         'traitO'],
+  ['Consistency check',             'consistency'],
+  ['Rigidity check',                'rigidity'],
+  ['Full report',                   'summary']
+];
+const TIME_ZONE = 'America/New_York'; // Chapel Hill
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -54,9 +76,10 @@ function appendRow_(d) {
   } else if (got.getResponseCode() !== 404) {
     throw new Error('GitHub read failed: ' + got.getContentText());
   }
-  if (!csv.trim()) csv = COLUMNS.join(',') + '\n';
+  if (!csv.trim()) csv = COLUMNS.map(c => cell_(c[0])).join(',') + '\n';
   if (!csv.endsWith('\n')) csv += '\n';
-  csv += COLUMNS.map(c => cell_(d[c])).join(',') + '\n';
+  const row = Object.assign({}, d, { finishedAt: when_(d.finishedAt) });
+  csv += COLUMNS.map(c => cell_(row[c[1]])).join(',') + '\n';
 
   // Write it back as a new commit.
   const body = {
@@ -74,13 +97,20 @@ function appendRow_(d) {
 
 // Quote every value for CSV, cap its length, and stop spreadsheet apps from running it as a formula.
 function cell_(v) {
-  let s = v === undefined || v === null ? '' : String(v).slice(0, 5000);
+  let s = v === undefined || v === null ? '' : String(v).slice(0, 8000);
   if (/^[=+\-@]/.test(s)) s = "'" + s;
   return '"' + s.replace(/"/g, '""') + '"';
 }
 
+// Turn an ISO timestamp into something readable, like "Nov 30, 2026 4:41 PM".
+function when_(iso) {
+  const t = new Date(iso);
+  return isNaN(t) ? '' : Utilities.formatDate(t, TIME_ZONE, 'MMM d, yyyy h:mm a');
+}
+
 // STEP 5c: run this once from the editor. It asks for permission, then adds a test row.
 function testAppend() {
-  appendRow_({ candidateId: '000000', name: 'TEST ROW (delete me)', finishedAt: new Date().toISOString(), overall: 0 });
+  appendRow_({ candidateId: '000000', name: 'TEST ROW (delete me)', finishedAt: new Date().toISOString(), overall: 0,
+    rating: 'test', traitC: '5.0 (on target)', consistency: 'test', rigidity: 'test' });
   Logger.log('Test row added. Check data/results.csv on GitHub.');
 }

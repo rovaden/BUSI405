@@ -517,6 +517,11 @@ function record(){
   `Stage 3 answers (trait score 1-5 for each; FC = forced-choice pair)`,...S.vals.map(x=>`  S${x.q} [${x.t}${x.fc?' FC':''}] ${x.lvl}: ${x.text}${x.flag?' (rigidity flag)':''}`)].join('\n');
  return {candidateId:S.id,name:S.name,startedAt:new Date(S.start).toISOString(),finishedAt:new Date(S.end).toISOString(),minutes,overall,rating,
   mathScore:m,mathMax:5,feedScore:feedPts,feedMax,valuesScore:v,valuesMax:vMax,forbiddenFoods:forbidden,ocean:oceanStr,big5,cutoff,checks:qc,
+  /* readable one-value-per-column fields for the results spreadsheet */
+  cutoffText:`${cutoff==='pass'?'PASS':'FAIL'} (${cC.score.toFixed(1)})`,
+  ...Object.fromEntries(PROFILE_ORDER.map(k=>{const x=by[k];return ['trait'+k,`${x.score.toFixed(1)} (${x.status.toLowerCase()}${k==='N'?`; emotional stability ${(6-x.score).toFixed(1)}`:''})`]})),
+  consistency:`${qc.agree} of ${qc.total} pairs agree${qc.reliable?'':' (may be unreliable)'}`,
+  rigidity:qc.rigid?'FLAG: finished the feed before helping the child':'OK',
   math:S.math,feedLog:S.log,values:S.vals,summary,
   pm:pct(m,5),pf:pct(feedPts,feedMax),pv:pct(v,vMax)}}
 
