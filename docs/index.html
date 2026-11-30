@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bob's Farms Hiring Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, encouraging, a friendly first day on the farm, but with clear scoring for Bob.
+   IDEA: a wooden farm signboard and chore clipboard; each stage is a chore you do in the barnyard.
+   PICTURE: sky-and-hill barnyard with a red barn and five round, blushing animals; animals become the pens in stage 2.
+   COLOUR and TYPE: sky blue field, meadow green hills, barn red accent, white cards; Fredoka headings, Nunito body.
+   LAYOUT: one centred game housing up to 1000px; stage tracker on the sign, scene on top, chore card below; stacks on phones. */
+:root{color-scheme:light dark;
+--sky:light-dark(#9fdcf7,#1c2a4a);--sky2:light-dark(#d8f2fc,#2c3d63);
+--hill:light-dark(#7ccc5a,#2f6b3b);--hill2:light-dark(#5bb145,#24552f);
+--barn:light-dark(#d8423a,#c43c35);--wood:light-dark(#a8693b,#7a4b2a);--wood2:light-dark(#c98a52,#94603a);
+--card:light-dark(#ffffff,#18203a);--ink:light-dark(#2b2118,#f4eee6);--soft:light-dark(#6b5a4b,#c3b8ab);
+--line:light-dark(#eadfd2,#33405f);--good:light-dark(#2f8f3a,#7fdc87);--bad:light-dark(#c2362f,#ff8f86);
+--sun:light-dark(#ffd23f,#f3efd6);--chip:light-dark(#fff6e8,#24304f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:linear-gradient(var(--sky) 0 55%,var(--hill2) 55%);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:clamp(24px,4vw,32px)}h3{font-size:20px}
+.wrap{max-width:1000px;margin:0 auto;padding:16px max(3vw,12px) 40px}
+.sign{background:var(--wood);border-radius:14px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 6px 14px rgba(0,0,0,.15);color:#fff}
+.sign b{font-family:Fredoka;font-size:20px}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.step{background:rgba(255,255,255,.18);border-radius:99px;padding:4px 12px;font-weight:700;font-size:14px}
+.step.on{background:#fff;color:var(--wood)}.step.done{background:var(--hill2);color:#fff}
+.scene{position:relative;margin:14px 0;border-radius:22px;overflow:hidden;background:linear-gradient(var(--sky2),var(--sky));aspect-ratio:16/6;min-height:170px;box-shadow:0 8px 20px rgba(0,0,0,.12)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.idtag{position:absolute;right:12px;top:12px;background:var(--card);color:var(--ink);border-radius:12px;padding:6px 12px;font-weight:800;box-shadow:0 4px 10px rgba(0,0,0,.15);white-space:nowrap}
+.card{background:var(--card);border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 10px 24px rgba(0,0,0,.14)}
+.muted{color:var(--soft)}
+.btn{font:700 17px Nunito,sans-serif;border:0;border-radius:14px;padding:12px 22px;min-height:48px;cursor:pointer;background:var(--barn);color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.2)}
+.btn:active{transform:translateY(2px)}.btn.alt{background:var(--chip);color:var(--ink);box-shadow:inset 0 -3px 0 var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+input[type=text],input[type=number],input[type=search]{font:600 18px Nunito;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--chip);color:var(--ink);width:100%;min-height:48px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.q{font-size:19px;font-weight:700;margin:14px 0}
+.fb{margin-top:14px;padding:12px 14px;border-radius:12px;font-weight:700;background:var(--chip)}
+.fb.ok{color:var(--good)}.fb.no{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.clip{background:var(--chip);border:3px solid var(--wood2);border-radius:16px;padding:18px 18px 12px;position:relative}
+.clip::before{content:"";position:absolute;top:-12px;left:50%;width:70px;height:20px;margin-left:-35px;background:var(--wood);border-radius:6px}
+.clip ol{margin:8px 0 0;padding-left:26px}.clip li{margin:5px 0;font-size:15.5px}
+.shelf{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
+.ing{font:700 14.5px Nunito;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 13px 7px 8px;min-height:44px;display:flex;gap:8px;align-items:center}
+.blob{width:22px;height:22px;border-radius:50% 46% 52% 48%;flex:none;box-shadow:inset -3px -3px 0 rgba(0,0,0,.15),inset 3px 3px 0 rgba(255,255,255,.4)}
+[data-drag]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.lift{opacity:.35}
+.ghost{position:fixed;z-index:99;pointer-events:none;margin:0;transform:rotate(-4deg) scale(1.06);box-shadow:0 12px 24px rgba(0,0,0,.25);opacity:.95}
+.bucket{margin-top:16px;border:3px dashed var(--wood2);background:var(--chip);border-radius:18px;padding:10px 12px;display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center}
+.bucket svg{width:72px;height:72px}
+.bucket .in{display:flex;flex-wrap:wrap;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:2px 4px 2px 8px;font-weight:700;font-size:14px}
+.pill button{border:0;background:var(--line);color:var(--ink);border-radius:50%;width:28px;height:28px;cursor:pointer;font:800 14px Nunito}
+.hot{outline:4px solid var(--barn);outline-offset:2px;background:light-dark(#fff0ee,#3a2630)}
+.pens{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:16px}
+.pen{border:3px dashed var(--wood2);background:var(--chip);border-radius:16px;padding:8px 6px 10px;text-align:center;font:700 15px Nunito;min-height:44px}
+.pen svg{width:100%;max-width:86px;aspect-ratio:1;display:block;margin:0 auto}
+.pen.fed{border-style:solid;border-color:var(--hill2)}
+.pen small{display:block;font-weight:600;color:var(--soft);font-size:13px;min-height:2.6em;line-height:1.3}
+.badge{display:inline-block;background:var(--hill2);color:#fff;border-radius:99px;padding:0 8px;font-size:13px;margin-left:4px}
+.log{margin:10px 0 0;padding-left:22px;font-size:14px;color:var(--soft)}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opt{text-align:left;font:600 16px Nunito;border:2px solid var(--line);background:var(--chip);color:var(--ink);border-radius:14px;padding:12px 16px;min-height:48px;cursor:pointer}
+.opt.sel{border-color:var(--barn);box-shadow:inset 0 0 0 1px var(--barn)}
+.meter{height:14px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--hill2);border-radius:99px;transition:width .5s}
+.res{display:grid;gap:14px;margin:16px 0}
+.res>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.n{font-family:Fredoka;font-size:20px;white-space:nowrap}
+.big{font-family:Fredoka;font-size:clamp(40px,8vw,60px);line-height:1;color:var(--barn)}
+.idbox{display:inline-block;background:var(--chip);border:3px solid var(--wood2);border-radius:16px;padding:10px 18px;margin-top:10px}
+.idbox b{font-family:Fredoka;font-size:30px;letter-spacing:1px}
+details{margin-top:12px;background:var(--chip);border-radius:14px;padding:12px 16px}
+summary{cursor:pointer;font-weight:800}
+pre{white-space:pre-wrap;font:13.5px/1.45 ui-monospace,monospace;margin:10px 0 0;overflow-x:auto}
+.rv summary{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;font-weight:700}
+.rv summary span:first-child{font-family:Fredoka;font-size:18px}
+.bob{animation:bob 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.bob{animation:none}.meter i{transition:none}}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.pens{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.scene{aspect-ratio:16/9}.sign b{font-size:18px}.rv summary{grid-template-columns:90px minmax(0,1fr)}.rv summary span:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+ <symbol id="chicken" viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="28" ry="5" fill="#000" opacity=".15"/><path d="M45 18c3-8 9-8 10-2 3-6 9-4 8 3" fill="#e5483e"/><ellipse cx="50" cy="60" rx="30" ry="30" fill="#fffdf7"/><ellipse cx="44" cy="52" rx="16" ry="14" fill="#fff" opacity=".9"/><path d="M78 56c8-2 12 8 4 12" fill="#f3e6d3"/><ellipse cx="50" cy="40" rx="20" ry="19" fill="#fffdf7"/><circle cx="42" cy="38" r="3.4" fill="#2b2118"/><circle cx="58" cy="38" r="3.4" fill="#2b2118"/><circle cx="43" cy="37" r="1.1" fill="#fff"/><circle cx="59" cy="37" r="1.1" fill="#fff"/><path d="M45 44l5 7 5-7z" fill="#f5a623"/><ellipse cx="36" cy="46" rx="4" ry="2.5" fill="#ff9ab0" opacity=".7"/><ellipse cx="64" cy="46" rx="4" ry="2.5" fill="#ff9ab0" opacity=".7"/><path d="M50 51c-2 4 2 6 0 9" stroke="#e5483e" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M42 88v-6M58 88v-6" stroke="#f5a623" stroke-width="4" stroke-linecap="round"/></symbol>
+ <symbol id="rabbit" viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="26" ry="5" fill="#000" opacity=".15"/><ellipse cx="38" cy="22" rx="8" ry="20" fill="#c9b8a8" transform="rotate(-10 38 22)"/><ellipse cx="62" cy="22" rx="8" ry="20" fill="#c9b8a8" transform="rotate(10 62 22)"/><ellipse cx="38" cy="24" rx="4" ry="14" fill="#ffb7c5" transform="rotate(-10 38 24)"/><ellipse cx="62" cy="24" rx="4" ry="14" fill="#ffb7c5" transform="rotate(10 62 24)"/><ellipse cx="50" cy="70" rx="26" ry="22" fill="#d9cabb"/><circle cx="50" cy="50" r="22" fill="#e6d9cc"/><ellipse cx="44" cy="43" rx="10" ry="7" fill="#fff" opacity=".35"/><circle cx="42" cy="48" r="3.4" fill="#2b2118"/><circle cx="58" cy="48" r="3.4" fill="#2b2118"/><circle cx="43" cy="47" r="1.1" fill="#fff"/><circle cx="59" cy="47" r="1.1" fill="#fff"/><path d="M47 55h6l-3 3z" fill="#ff7f9c"/><path d="M50 58v3M46 62q4 3 8 0" stroke="#7a6555" stroke-width="1.6" fill="none"/><ellipse cx="35" cy="57" rx="4" ry="2.5" fill="#ff9ab0" opacity=".7"/><ellipse cx="65" cy="57" rx="4" ry="2.5" fill="#ff9ab0" opacity=".7"/></symbol>
+ <symbol id="goat" viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="26" ry="5" fill="#000" opacity=".15"/><path d="M38 24q-8-14 4-16M62 24q8-14-4-16" stroke="#8a7a68" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="42" rx="12" ry="6" fill="#e7c9a2" transform="rotate(20 22 42)"/><ellipse cx="78" cy="42" rx="12" ry="6" fill="#e7c9a2" transform="rotate(-20 78 42)"/><path d="M28 40q0-20 22-20t22 20q0 30-22 38-22-8-22-38z" fill="#f4dcb8"/><ellipse cx="42" cy="34" rx="10" ry="6" fill="#fff" opacity=".4"/><circle cx="41" cy="44" r="3.4" fill="#2b2118"/><circle cx="59" cy="44" r="3.4" fill="#2b2118"/><circle cx="42" cy="43" r="1.1" fill="#fff"/><circle cx="60" cy="43" r="1.1" fill="#fff"/><ellipse cx="50" cy="62" rx="11" ry="8" fill="#e9c49c"/><circle cx="46" cy="61" r="1.6" fill="#7a5a3f"/><circle cx="54" cy="61" r="1.6" fill="#7a5a3f"/><path d="M45 77q5 14 10 0" fill="#d9c0a0"/><ellipse cx="33" cy="54" rx="4" ry="2.5" fill="#ff9ab0" opacity=".7"/><ellipse cx="67" cy="54" rx="4" ry="2.5" fill="#ff9ab0" opacity=".7"/></symbol>
+ <symbol id="pig" viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="30" ry="5" fill="#000" opacity=".15"/><path d="M24 30l4-16 14 10zM76 30l-4-16-14 10z" fill="#f59ab0"/><circle cx="50" cy="55" r="33" fill="#ffb6c6"/><ellipse cx="40" cy="40" rx="14" ry="9" fill="#fff" opacity=".35"/><circle cx="38" cy="48" r="3.6" fill="#2b2118"/><circle cx="62" cy="48" r="3.6" fill="#2b2118"/><circle cx="39" cy="47" r="1.2" fill="#fff"/><circle cx="63" cy="47" r="1.2" fill="#fff"/><ellipse cx="50" cy="63" rx="14" ry="10" fill="#f58ea8"/><ellipse cx="45" cy="63" rx="2.6" ry="4" fill="#c25a76"/><ellipse cx="55" cy="63" rx="2.6" ry="4" fill="#c25a76"/><ellipse cx="29" cy="62" rx="5" ry="3" fill="#ff7f9c" opacity=".6"/><ellipse cx="71" cy="62" rx="5" ry="3" fill="#ff7f9c" opacity=".6"/></symbol>
+ <symbol id="sheep" viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="30" ry="5" fill="#000" opacity=".15"/><g fill="#fffaf2"><circle cx="30" cy="50" r="16"/><circle cx="50" cy="38" r="18"/><circle cx="70" cy="50" r="16"/><circle cx="36" cy="70" r="16"/><circle cx="64" cy="70" r="16"/><circle cx="50" cy="66" r="18"/></g><ellipse cx="22" cy="54" rx="9" ry="5" fill="#5a4a40" transform="rotate(25 22 54)"/><ellipse cx="78" cy="54" rx="9" ry="5" fill="#5a4a40" transform="rotate(-25 78 54)"/><ellipse cx="50" cy="58" rx="17" ry="20" fill="#5a4a40"/><g fill="#fffaf2"><circle cx="42" cy="38" r="8"/><circle cx="50" cy="34" r="9"/><circle cx="58" cy="38" r="8"/></g><circle cx="43" cy="55" r="3.4" fill="#fff"/><circle cx="57" cy="55" r="3.4" fill="#fff"/><circle cx="43" cy="55" r="2" fill="#2b2118"/><circle cx="57" cy="55" r="2" fill="#2b2118"/><path d="M46 67q4 3 8 0" stroke="#2b2118" stroke-width="1.8" fill="none"/><ellipse cx="38" cy="63" rx="3.5" ry="2" fill="#ff9ab0" opacity=".7"/><ellipse cx="62" cy="63" rx="3.5" ry="2" fill="#ff9ab0" opacity=".7"/></symbol>
+ <symbol id="barn" viewBox="0 0 200 170"><path d="M10 70L100 10l90 60v95H10z" fill="#d8423a"/><path d="M10 70L100 10l90 60" stroke="#fff" stroke-width="8" fill="none" stroke-linejoin="round"/><path d="M100 10l90 60v95h-30" fill="#000" opacity=".1"/><rect x="62" y="85" width="76" height="80" fill="#b8352f"/><path d="M62 85h76v80H62zM62 85l76 80M138 85l-76 80" stroke="#fff" stroke-width="6" fill="none"/><rect x="84" y="40" width="32" height="26" rx="3" fill="#fff"/><rect x="88" y="44" width="24" height="18" fill="#ffd98a"/><path d="M100 44v18M88 53h24" stroke="#fff" stroke-width="3"/></symbol>
+ <symbol id="bucket" viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="32" ry="5" fill="#000" opacity=".15"/><path d="M22 30h56l-7 58H29z" fill="#9fb3c8"/><path d="M22 30q28-28 56 0" stroke="#6d8299" stroke-width="4" fill="none"/><ellipse cx="50" cy="30" rx="28" ry="6" fill="#c7d6e5"/><path d="M60 34l-4 52h14l7-52z" fill="#fff" opacity=".2"/></symbol>
+</defs>
+</svg>
+
+<div class="wrap">
+ <div class="sign"><b>Bob's Farms · Petting Zoo Hiring Game</b><div class="steps" id="steps"></div></div>
+ <div class="scene" id="scene"></div>
+ <main class="card" id="app" aria-live="polite"></main>
+</div>
+
+<script>
+{
+/* STEP 6 of the setup: paste your Google Apps Script web-app URL between the quotes.
+   Each finished game is then added as one row to data/results.csv in your GitHub repository. */
+const RESULTS_URL='';
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=$('#app'),scene=$('#scene'),stepsEl=$('#steps');
+const NAMES={chicken:'Chickens',rabbit:'Rabbits',goat:'Goats',pig:'Pigs',sheep:'Sheep'};
+
+/* ---------- Stage content ---------- */
+const MATH=[
+ {q:"Pig mix is 3 parts corn to 1 part soy meal. You're making 20 lb of mix. How many pounds of corn go in?",a:15,u:"lb"},
+ {q:"Each of the 8 rabbits eats 3/4 cup of pellets a day. How many cups do the rabbits eat in one week?",a:42,u:"cups"},
+ {q:"Hay costs $12 a bale, and the feed store takes 10% off orders of 10 bales or more. What do 10 bales cost, in dollars?",a:108,u:"dollars"},
+ {q:"You need 30 lb of goat feed that is 20% protein. You only have a 10% protein feed and a 40% protein feed. How many pounds of the 40% feed should you use?",a:10,u:"lb",hs:1},
+ {q:"Bob builds a rectangular goat pen with 120 ft of fence. The pen is twice as long as it is wide. What is its area, in square feet?",a:800,u:"sq ft",hs:1}
+];
+const ING=[
+ {id:'hay',n:'Hay',c:'#d9c26a'},{id:'oats',n:'Oats',c:'#ead7a4'},{id:'carrot',n:'Carrots',c:'#f08a2c'},
+ {id:'scratch',n:'Scratch grains',c:'#e8b64a'},{id:'lettuce',n:'Iceberg lettuce',c:'#a8de7c'},{id:'pellets',n:'Rabbit pellets',c:'#7da84a'},
+ {id:'apple',n:'Apple slices',c:'#e5483e'},{id:'oyster',n:'Crushed oyster shell',c:'#d7dde3'},{id:'candy',n:"Visitors' candy",c:'#e66aa8'},
+ {id:'parsley',n:'Fresh parsley',c:'#3f9a3a'},{id:'veg',n:'Veggie scraps',c:'#b5703a'}
+];
+const ingName=id=>(ING.find(i=>i.id===id)||{n:id}).n;
+const PEN_LAYOUT=['pig','sheep','rabbit','chicken','goat'];
+const ORDER=['chicken','rabbit','goat','sheep','pig'];
+const MEALS={chicken:['oyster','scratch'],rabbit:['parsley','pellets'],goat:['hay','oats'],sheep:['hay'],pig:['apple','veg']};
+const RULES=[
+ "The sheep are fed right after the goats, never before them.",
+ "Every meal is mixed in the bucket from exactly two ingredients, unless another rule says otherwise.",
+ "Pigs get veggie scraps mixed with apple slices.",
+ "Wash your hands at the sink before you touch any feed, and again after you feed the pigs.",
+ "The pigs are always fed last.",
+ "Rabbits get rabbit pellets with fresh parsley. Carrots are a weekend-only treat.",
+ "Goats get hay mixed with oats.",
+ "The rabbits are fed after the chickens but before the goats.",
+ "Sheep get plain hay. This is the only single-ingredient meal.",
+ "Never give iceberg lettuce or visitors' candy to any animal.",
+ "Chickens get scratch grains mixed with crushed oyster shell.",
+ "Today is Tuesday. Start with the chickens."
+];
+const VALUES=[
+ {q:"During petting hours, a young child starts pulling a goat's ear and the goat looks stressed. The parent is on their phone.",o:[
+  ["Calmly step in, show the child a gentle way to pet, and let the parent know kindly.",3],
+  ["Move the goat away without saying anything.",1],
+  ["Tell the parent loudly that their child is hurting the animal.",0],
+  ["Let it go; goats are tough and the family paid to visit.",0]]},
+ {q:"At the end of your shift you notice a rabbit hiding in the corner and not touching its food.",o:[
+  ["Leave it for tomorrow's crew to deal with.",0],
+  ["Write it in the log, tell your supervisor before you leave, and check its water.",3],
+  ["Try to feed it treats until it eats.",1],
+  ["Post about it in the staff group chat and head home.",1]]},
+ {q:"You realize you gave the pigs a double portion this morning. Nobody saw.",o:[
+  ["Say nothing; it was one meal.",0],
+  ["Skip their dinner to even it out without telling anyone.",1],
+  ["Tell your supervisor right away so they can adjust feeding and watch the pigs.",3],
+  ["Quietly ask a coworker if it's a big deal.",1]]},
+ {q:"A coworker asks you to sign off that the goat pen was cleaned, but they skipped it to leave early.",o:[
+  ["Sign it; they'd do the same for you.",0],
+  ["Refuse to sign, offer to help them clean it, and flag it if it still isn't done.",3],
+  ["Clean it yourself and say nothing.",2],
+  ["Refuse and avoid them from now on.",1]]},
+ {q:"It's a busy Saturday. A visitor insists on feeding the sheep chips from their snack bag, even after seeing the sign.",o:[
+  ["Let it slide this once; the line is long.",0],
+  ["Take the chips from them.",1],
+  ["Explain kindly that chips can make the sheep sick and offer an approved feed cup instead.",3],
+  ["Call security immediately.",1]]}
+];
+
+/* ---------- Platform (results database) ---------- */
+let DB=null,USER=null,UID=null,CANEDIT=false,PRIOR=null,REV=null,revUnsub=null,revQ='';
+const fresh=()=>({screen:'intro',name:'',id:'',mi:0,math:[],checked:false,bucket:[],log:[],msg:'',vi:0,vals:[],pick:null,start:0,end:0,saved:'',rec:null});
+let S=fresh();
+
+/* ---------- Scenes ---------- */
+function hills(extra){return `<svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+ <circle cx="700" cy="60" r="34" fill="var(--sun)"/><circle cx="700" cy="60" r="48" fill="var(--sun)" opacity=".25"/>
+ <g fill="#fff" opacity=".9"><ellipse cx="160" cy="60" rx="48" ry="16"/><ellipse cx="190" cy="50" rx="30" ry="16"/><ellipse cx="470" cy="80" rx="40" ry="12"/></g>
+ <path d="M0 210Q200 150 420 200T800 180V300H0z" fill="var(--hill)"/>
+ <path d="M0 250Q260 210 520 250T800 240V300H0z" fill="var(--hill2)"/>
+ <g stroke="var(--wood2)" stroke-width="7" stroke-linecap="round"><path d="M20 262h300M20 240h300"/>${[30,90,150,210,270].map(x=>`<path d="M${x} 228v44"/>`).join('')}</g>
+ ${extra||''}</svg>`}
+const tag=()=>S.id?`<div class="idtag">Candidate #${S.id}</div>`:'';
+const sceneIntro=()=>hills(`<use href="#barn" x="470" y="90" width="210" height="178"/>
+ ${ORDER.map((a,i)=>`<use class="bob" style="animation-delay:${i*.3}s" href="#${a}" x="${40+i*82}" y="${168-(i%2)*10}" width="96" height="96"/>`).join('')}`)+tag();
+const sceneMath=p=>hills(`<use href="#barn" x="540" y="90" width="210" height="178"/>
+ <clipPath id="fill"><rect x="250" y="${270-150*p}" width="240" height="${150*p}"/></clipPath>
+ <use href="#bucket" x="250" y="110" width="160" height="160"/>
+ <g clip-path="url(#fill)"><path d="M288 158h84l-11 89h-62z" fill="#e8b64a"/><g fill="#c98a2a">${[0,1,2,3,4,5,6,7].map(i=>`<circle cx="${298+i*9}" cy="${170+((i*37)%70)}" r="3"/>`).join('')}</g></g>
+ <use class="bob" href="#goat" x="90" y="150" width="120" height="120"/><use class="bob" style="animation-delay:.5s" href="#pig" x="420" y="168" width="104" height="104"/>`)+tag();
+const sceneFeed=()=>hills(`${PEN_LAYOUT.map((a,i)=>`<use class="bob" style="animation-delay:${i*.25}s" href="#${a}" x="${60+i*140}" y="168" width="100" height="100"/>`).join('')}`)+tag();
+const sceneVals=()=>hills(`<use href="#barn" x="80" y="90" width="210" height="178"/>
+ <use class="bob" href="#sheep" x="360" y="160" width="110" height="110"/><use class="bob" style="animation-delay:.4s" href="#rabbit" x="480" y="176" width="90" height="90"/><use class="bob" style="animation-delay:.8s" href="#chicken" x="590" y="178" width="86" height="86"/>`)+tag();
+
+function steps(){const st=['intro','math','feed','vals','done'];const k=st.indexOf(S.screen);
+ stepsEl.innerHTML=S.screen==='review'?'<span class="step on">Hiring team view</span>':['1 · Mix the feed','2 · Feeding time','3 · What would you do?'].map((t,i)=>`<span class="step ${k===i+1?'on':k>i+1?'done':''}">${t}</span>`).join('')}
+
+function render(top=true){steps();({intro,math,feed,vals,done,review})[S.screen]();if(top)window.scrollTo({top:0,behavior:'smooth'})}
+
+/* ---------- Intro ---------- */
+function intro(){scene.innerHTML=sceneIntro();
+ if(PRIOR){app.innerHTML=`<h2>You've already played</h2><p>Our records show you finished the game as <b>Candidate #${esc(PRIOR.candidateId)}</b>. Each person plays once, so there's nothing more to do. Thanks!</p>`;return}
+ app.innerHTML=`<h2>Welcome to the barnyard!</h2>
+ <p>Thanks for applying to be a farmer at Bob's Farms, where our animals are raised for our petting zoo. This game has three chores:</p>
+ <p><b>1. Mix the feed</b>, five math problems.<br><b>2. Feeding time</b>, follow Bob's feeding chart exactly.<br><b>3. What would you do?</b>, five real situations from the farm.</p>
+ <p class="muted">It takes about 15 minutes. Scratch paper is fine; no calculators please. You'll get a candidate number when you start.</p>
+ <label for="nm"><b>Your full name</b></label>
+ <input id="nm" type="text" autocomplete="name" placeholder="First and last name" value="${esc(S.name)}">
+ <div class="row"><button class="btn" id="go">Start chores</button>${CANEDIT&&DB?'<button class="btn alt" id="rv">Hiring team: view results</button>':''}</div>`;
+ const nm=$('#nm'),go=$('#go');const upd=()=>go.disabled=!nm.value.trim();upd();
+ nm.addEventListener('input',upd);
+ go.addEventListener('click',()=>{S.name=nm.value.trim().slice(0,80);S.id=String(100000+Math.floor(Math.random()*900000));S.start=Date.now();S.screen='math';render()});
+ nm.addEventListener('keydown',e=>{if(e.key==='Enter'&&!go.disabled)go.click()});
+ $('#rv')?.addEventListener('click',()=>{S.screen='review';render()})}
+
+/* ---------- Stage 1 ---------- */
+function math(){const m=MATH[S.mi];scene.innerHTML=sceneMath(S.math.length/MATH.length);
+ app.innerHTML=`<p class="muted"><b>Stage 1 · Mix the feed</b> · Problem ${S.mi+1} of ${MATH.length}</p>
+ <div class="meter"><i style="width:${S.mi/MATH.length*100}%"></i></div>
+ <p class="q">${m.q}</p>
+ <div class="row" style="margin-top:6px"><div style="flex:1 1 200px"><input id="ans" type="number" inputmode="decimal" step="any" aria-label="Your answer in ${m.u}" placeholder="Answer (${m.u})"></div>
+ <button class="btn" id="chk">Check</button></div><div id="fb"></div>`;
+ const ans=$('#ans'),chk=$('#chk');ans.focus({preventScroll:true});
+ chk.addEventListener('click',()=>{
+  if(S.checked){S.mi++;S.checked=false;if(S.mi>=MATH.length)S.screen='feed';render();return}
+  const v=parseFloat(ans.value);if(isNaN(v)){$('#fb').innerHTML='<div class="fb no">Type a number first.</div>';return}
+  const ok=Math.abs(v-m.a)<1e-6;S.math.push({q:S.mi+1,given:v,correct:m.a,ok,level:m.hs?'high school':'basic'});S.checked=true;ans.disabled=true;
+  $('#fb').innerHTML=ok?`<div class="fb ok">Correct, ${m.a} ${m.u}. Into the bucket it goes!</div>`:`<div class="fb no">Not quite. The answer is ${m.a} ${m.u}.</div>`;
+  chk.textContent=S.mi===MATH.length-1?'On to feeding time':'Next problem';scene.innerHTML=sceneMath(S.math.length/MATH.length)});
+ ans.addEventListener('keydown',e=>{if(e.key==='Enter')chk.click()})}
+
+/* ---------- Stage 2 (drag and combine) ---------- */
+const feeds=()=>S.log.filter(e=>e.t==='feed');
+const fedOf=a=>feeds().find(e=>e.a===a);
+function feed(){scene.innerHTML=sceneFeed();
+ const blob=c=>`<span class="blob" style="background:${c}"></span>`;
+ app.innerHTML=`<p class="muted"><b>Stage 2 · Feeding time</b> · Read <b>all</b> of Bob's chart first. Drag ingredients into the bucket to mix a meal, then drag the bucket onto a pen.</p>
+ <div class="grid2">
+  <div class="clip"><h3>Bob's feeding chart</h3><ol>${RULES.map(r=>`<li>${r}</li>`).join('')}</ol></div>
+  <div>
+   <div class="row" style="margin-top:0"><button class="btn alt" id="wash">Wash hands at the sink</button></div>
+   <p style="margin:14px 0 0"><b>Feed shelf</b> <span class="muted">(drag into the bucket)</span></p>
+   <div class="shelf">${ING.map(i=>`<div class="ing" data-drag="ing" data-id="${i.id}" tabindex="0" role="button" aria-label="${esc(i.n)}: press Enter to add to bucket">${blob(i.c)}${esc(i.n)}</div>`).join('')}</div>
+   <div class="bucket" data-drop="bucket" ${S.bucket.length?'data-drag="bucket"':''} aria-label="Mixing bucket">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><use href="#bucket"/>${S.bucket.map((id,k)=>`<circle cx="${40+k*12}" cy="${32+(k%2)*4}" r="9" fill="${ING.find(i=>i.id===id).c}"/>`).join('')}</svg>
+    <div><b>Mixing bucket</b><div class="in">${S.bucket.length?S.bucket.map(id=>`<span class="pill">${esc(ingName(id))}<button data-rm="${id}" aria-label="Take out ${esc(ingName(id))}">×</button></span>`).join(''):'<span class="muted">Empty. Drag ingredients here.</span>'}</div>
+    ${S.bucket.length?'<div class="muted" style="font-size:14px;margin-top:4px">Now drag the bucket onto a pen.</div>':''}</div>
+   </div>
+   <p id="msg" style="min-height:1.5em;margin:8px 0 0;font-weight:700;color:var(--barn)">${esc(S.msg)}</p>
+  </div></div>
+ <div class="pens">${PEN_LAYOUT.map(a=>{const x=fedOf(a);
+  return `<div class="pen ${x?'fed':''}" data-drop="pen" data-a="${a}" tabindex="0" role="button" aria-label="${NAMES[a]} pen${x?', fed':''}"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#${a}"/></svg>${NAMES[a]}${x?`<span class="badge">#${feeds().indexOf(x)+1}</span>`:''}<small>${x?esc(x.items.map(ingName).join(' + ')):'Hungry!'}</small></div>`}).join('')}</div>
+ ${S.log.length?`<p style="margin:16px 0 0"><b>Your steps so far</b></p><ol class="log">${S.log.map(e=>`<li>${e.t==='wash'?'Washed hands':`Fed ${NAMES[e.a].toLowerCase()}: ${esc(e.items.map(ingName).join(' + '))}`}</li>`).join('')}</ol>`:''}
+ <div class="row"><button class="btn alt" id="undo" ${S.log.length?'':'disabled'}>Undo last step</button>
+ <button class="btn" id="fin" ${feeds().length===5?'':'disabled'}>Finish feeding</button></div>`;
+ S.msg='';
+ $('#wash').addEventListener('click',()=>{S.log.push({t:'wash'});S.msg='Hands washed. Squeaky clean!';render(false)});
+ $('#undo').addEventListener('click',()=>{S.log.pop();render(false)});
+ $('#fin').addEventListener('click',()=>{S.screen='vals';render()});
+ app.querySelectorAll('[data-rm]').forEach(b=>b.addEventListener('click',()=>{S.bucket=S.bucket.filter(i=>i!==b.dataset.rm);render(false)}));
+ app.querySelectorAll('.ing').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();addIng(el.dataset.id)}}));
+ app.querySelectorAll('.pen').forEach(el=>el.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&S.bucket.length){e.preventDefault();feedPen(el.dataset.a)}}))}
+function addIng(id){if(S.bucket.includes(id))S.msg='That one is already in the bucket.';else if(S.bucket.length>=3)S.msg='The bucket holds three ingredients at most.';else S.bucket.push(id);render(false)}
+function feedPen(a){if(fedOf(a)){S.msg=`The ${NAMES[a].toLowerCase()} have already eaten.`;render(false);return}
+ S.log.push({t:'feed',a,items:[...S.bucket]});S.bucket=[];render(false)}
+
+/* pointer drag, works with mouse and touch */
+let drag=null;
+const accepts=(k,t)=>t&&((k==='ing'&&t.dataset.drop==='bucket')||(k==='bucket'&&t.dataset.drop==='pen'));
+app.addEventListener('pointerdown',e=>{if(S.screen!=='feed'||e.button>0||e.target.closest('[data-rm]'))return;
+ const el=e.target.closest('[data-drag]');if(!el)return;e.preventDefault();
+ const r=el.getBoundingClientRect(),g=el.cloneNode(true);g.classList.add('ghost');g.removeAttribute('data-drop');
+ Object.assign(g.style,{width:r.width+'px',left:r.left+'px',top:r.top+'px'});document.body.appendChild(g);
+ drag={el,g,k:el.dataset.drag,id:el.dataset.id,dx:e.clientX-r.left,dy:e.clientY-r.top,sx:e.clientX,sy:e.clientY,over:null,moved:false};el.classList.add('lift')});
+window.addEventListener('pointermove',e=>{if(!drag)return;
+ if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>5)drag.moved=true;
+ drag.g.style.left=e.clientX-drag.dx+'px';drag.g.style.top=e.clientY-drag.dy+'px';
+ const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]');const ok=accepts(drag.k,t)?t:null;
+ if(ok!==drag.over){drag.over?.classList.remove('hot');ok?.classList.add('hot');drag.over=ok}});
+function endDrag(){if(!drag)return;const d=drag;drag=null;d.g.remove();d.el.classList.remove('lift');d.over?.classList.remove('hot');
+ if(d.over){if(d.k==='ing')addIng(d.id);else feedPen(d.over.dataset.a)}
+ else if(!d.moved){S.msg=d.k==='ing'?'Drag this into the mixing bucket.':'Drag the bucket onto a pen to feed.';render(false)}}
+window.addEventListener('pointerup',endDrag);window.addEventListener('pointercancel',endDrag);
+
+/* ---------- Stage 3 ---------- */
+function vals(){scene.innerHTML=sceneVals();const v=VALUES[S.vi];
+ app.innerHTML=`<p class="muted"><b>Stage 3 · What would you do?</b> · Situation ${S.vi+1} of ${VALUES.length}</p>
+ <div class="meter"><i style="width:${S.vi/VALUES.length*100}%"></i></div>
+ <p class="q">${v.q}</p><p class="muted" style="margin-top:-6px">Pick the answer closest to what you would really do.</p>
+ <div class="opts" role="radiogroup">${v.o.map((o,i)=>`<button class="opt ${S.pick===i?'sel':''}" role="radio" aria-checked="${S.pick===i}" data-i="${i}">${o[0]}</button>`).join('')}</div>
+ <div class="row"><button class="btn" id="nx" ${S.pick===null?'disabled':''}>${S.vi===VALUES.length-1?'See my results':'Next situation'}</button></div>`;
+ app.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{S.pick=+b.dataset.i;vals()}));
+ $('#nx').addEventListener('click',()=>{S.vals.push({q:S.vi+1,pick:S.pick,text:v.o[S.pick][0],pts:v.o[S.pick][1]});S.pick=null;S.vi++;
+  if(S.vi>=VALUES.length){S.end=Date.now();S.screen='done';S.rec=record();save()}render()})}
+
+/* ---------- Scoring ---------- */
+function record(){
+ const m=S.math.filter(x=>x.ok).length;
+ const F=feeds(),same=(a,b)=>a.length===b.length&&[...a].sort().join()===[...b].sort().join();
+ const food=F.filter(x=>same(x.items,MEALS[x.a])).length;
+ const order=F.filter((x,i)=>ORDER[i]===x.a).length;
+ const firstFeed=S.log.findIndex(e=>e.t==='feed'),pigAt=S.log.findIndex(e=>e.t==='feed'&&e.a==='pig');
+ const washBefore=S.log.findIndex(e=>e.t==='wash')>-1&&S.log.findIndex(e=>e.t==='wash')<firstFeed;
+ const washAfterPigs=pigAt>-1&&S.log.slice(pigAt+1).some(e=>e.t==='wash');
+ const forbidden=F.filter(x=>x.items.some(i=>i==='candy'||i==='lettuce')).length;
+ const feedPts=food+order+(washBefore?1:0)+(washAfterPigs?1:0),feedMax=12;
+ const v=S.vals.reduce((s,x)=>s+x.pts,0),vMax=VALUES.length*3;
+ const pct=(a,b)=>Math.round(a/b*100);
+ const overall=Math.round((pct(m,5)+pct(feedPts,feedMax)+pct(v,vMax))/3);
+ const rating=overall>=85?'Strong fit':overall>=65?'Worth an interview':'Needs a closer look';
+ const minutes=Math.max(1,Math.round((S.end-S.start)/60000));
+ const summary=[`Bob's Farms screening results`,`Candidate #${S.id}: ${S.name}`,`Completed: ${new Date(S.end).toLocaleString()} (${minutes} min)`,`Overall: ${overall}% (${rating})`,``,
+  `Stage 1, Basic math: ${m}/5`,...S.math.map(x=>`  Q${x.q} (${x.level}): answered ${x.given}, correct ${x.correct} ${x.ok?'✓':'✗'}`),``,
+  `Stage 2, Following instructions: ${feedPts}/${feedMax}`,`  Correct meals: ${food}/5 · Correct order: ${order}/5 · Washed before feeding: ${washBefore?'yes':'no'} · Washed after pigs: ${washAfterPigs?'yes':'no'}`,
+  `  Forbidden foods given (candy or lettuce): ${forbidden}`,...S.log.map((e,i)=>`  ${i+1}. ${e.t==='wash'?'Washed hands':`${NAMES[e.a]} ← ${e.items.map(ingName).join(' + ')}`}`),``,
+  `Stage 3, Behavioral values: ${v}/${vMax}`,...S.vals.map(x=>`  S${x.q} (${x.pts}/3): ${x.text}`)].join('\n');
+ return {candidateId:S.id,name:S.name,startedAt:new Date(S.start).toISOString(),finishedAt:new Date(S.end).toISOString(),minutes,overall,rating,
+  mathScore:m,mathMax:5,feedScore:feedPts,feedMax,valuesScore:v,valuesMax:vMax,forbiddenFoods:forbidden,
+  math:S.math,feedLog:S.log,values:S.vals,summary,
+  pm:pct(m,5),pf:pct(feedPts,feedMax),pv:pct(v,vMax)}}
+
+async function save(){const r=S.rec;S.saved='saving';
+ try{
+  if(DB){const key=CANEDIT?'c'+r.candidateId:UID;await DB.collection('results').doc(key).set(r);S.saved='ok'}
+  else if(RESULTS_URL){await fetch(RESULTS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...r,math:undefined,feedLog:undefined,values:undefined})});S.saved='ok'}
+  else S.saved='none';
+ }catch(e){S.saved='err'}
+ if(S.screen==='done')render(false)}
+
+/* ---------- Results ---------- */
+function done(){scene.innerHTML=sceneIntro();const r=S.rec;
+ const st={saving:'<p class="muted">Saving your results…</p>',ok:'<p class="fb ok">Your results have been sent to the hiring team. Thank you!</p>',
+  err:'<p class="fb no">We couldn\'t save your results automatically. Please tell the hiring team your candidate number and use Copy results below.</p>',none:'<p class="muted">Please tell the hiring team your candidate number.</p>'}[S.saved]||'';
+ app.innerHTML=`<h2>All chores done, ${esc(S.name.split(' ')[0])}!</h2>
+ <p>The animals are fed and happy. Please write down your candidate number; the hiring team will use it to look up your results.</p>
+ <div class="idbox">Candidate number <b>#${S.id}</b></div>${st}
+ <div class="row" style="margin-top:14px"><div><div class="big">${r.overall}%</div><b>${r.rating}</b></div></div>
+ <div class="res">
+  <div><span>Stage 1 · Basic math</span><b class="n">${r.mathScore} / 5</b><div class="meter" style="grid-column:1/-1"><i style="width:${r.pm}%"></i></div></div>
+  <div><span>Stage 2 · Following instructions</span><b class="n">${r.feedScore} / ${r.feedMax}</b><div class="meter" style="grid-column:1/-1"><i style="width:${r.pf}%"></i></div></div>
+  <div><span>Stage 3 · Behavioral values</span><b class="n">${r.valuesScore} / ${r.valuesMax}</b><div class="meter" style="grid-column:1/-1"><i style="width:${r.pv}%"></i></div></div>
+ </div>
+ ${r.forbiddenFoods?`<p class="fb no">Heads up for the hiring team: ${r.forbiddenFoods} animal${r.forbiddenFoods>1?'s were':' was'} given a food the chart says never to give.</p>`:''}
+ <details><summary>Full results for the hiring team</summary><pre>${esc(r.summary)}</pre>
+ <div class="row"><button class="btn" id="cp">Copy results</button><span class="muted" id="cpm"></span></div></details>
+ <div class="row"><button class="btn alt" id="again">Start over for a new candidate</button>${CANEDIT&&DB?'<button class="btn alt" id="rv">Hiring team: view results</button>':''}</div>`;
+ $('#cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(r.summary);$('#cpm').textContent='Copied!'}catch(e){const sel=getSelection();sel.selectAllChildren($('pre'));$('#cpm').textContent='Text selected; press Ctrl/Cmd + C.'}});
+ $('#again').addEventListener('click',()=>{S=fresh();render()});
+ $('#rv')?.addEventListener('click',()=>{S=fresh();S.screen='review';render()})}
+
+/* ---------- Hiring team view ---------- */
+function review(){scene.innerHTML=sceneIntro();
+ if(!DB||!CANEDIT){app.innerHTML='<p>Only the hiring team can see results.</p>';return}
+ app.innerHTML=`<h2>Candidate results</h2><p class="muted">Look up a candidate by number or name. Newest first.</p>
+ <input id="sq" type="search" placeholder="Candidate # or name" value="${esc(revQ)}" aria-label="Search candidates">
+ <div id="rl" style="margin-top:12px"><p class="muted">Loading results…</p></div>
+ <div class="row"><button class="btn alt" id="bk">Back to the game</button></div>`;
+ $('#sq').addEventListener('input',e=>{revQ=e.target.value;drawRev()});
+ $('#bk').addEventListener('click',()=>{S.screen='intro';render()});
+ if(!revUnsub){const t=setTimeout(()=>{if(!REV)$('#rl')&&($('#rl').innerHTML='<p class="muted">Results can\'t be reached yet. They\'ll appear here once they load.</p>')},10000);
+  revUnsub=DB.collection('results').onSnapshot(s=>{clearTimeout(t);REV=s.docs.map(d=>d.data()).filter(Boolean).sort((a,b)=>String(b.finishedAt).localeCompare(String(a.finishedAt)));drawRev()},
+   ()=>{clearTimeout(t);revUnsub=null;$('#rl')&&($('#rl').innerHTML='<p class="fb no">Results could not be loaded.</p>')})}
+ else drawRev()}
+function drawRev(){const el=$('#rl');if(!el||!REV)return;const q=revQ.trim().toLowerCase().replace(/^#/,'');
+ const rows=REV.filter(r=>!q||String(r.candidateId).includes(q)||String(r.name).toLowerCase().includes(q));
+ el.innerHTML=!REV.length?'<p class="muted">No candidates have finished yet.</p>':!rows.length?'<p class="muted">No candidate matches that search.</p>':
+  rows.map(r=>`<details class="rv"><summary><span>#${esc(r.candidateId)}</span><span>${esc(r.name)} <span class="muted" style="font-weight:600">· ${esc(new Date(r.finishedAt).toLocaleDateString())}</span></span><span>${esc(r.overall)}% · ${esc(r.rating)}</span></summary><pre>${esc(r.summary)}</pre></details>`).join('')}
+
+render();
+
+/* connect to the results database when this page runs on Claude */
+(async()=>{try{
+ if(!window.claude?.use)return;
+ const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);DB=db;USER=user;
+ if(USER){UID=await USER.id();CANEDIT=!!((await USER.isOwner())||(await USER.canEdit()))}
+ if(DB&&UID&&!CANEDIT){const p=await DB.collection('results').doc(UID).get();if(p.exists)PRIOR=p.data()}
+ if(S.screen==='intro'||S.screen==='done')render(false);
+}catch(e){}})();
+}
+</script>
+</body>
+</html>
