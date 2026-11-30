@@ -1,2 +1,58 @@
 candidateId,name,startedAt,finishedAt,minutes,overall,rating,mathScore,feedScore,valuesScore,forbiddenFoods,summary,ocean
 "000000","TEST ROW (delete me)","","2026-11-30T15:27:18.206Z","","0","","","","","",""
+"235908","ex ample","2026-11-30T21:20:30.913Z","2026-11-30T21:41:49.928Z","21","92","Strong fit","4","12","95","0","Bob's Farm at Granville · Farm Skills Challenge results
+Candidate #235908: ex ample
+Completed: 11/30/2026, 4:41:49 PM (21 min)
+Overall: 92% (Strong fit)
+
+Stage 1, Basic math: 4/5
+  Q1 (basic): answered 15, correct 15 ✓
+  Q2 (basic): answered 42, correct 42 ✓
+  Q3 (basic): answered 108, correct 108 ✓
+  Q4 (high school): answered 10, correct 10 ✓
+  Q5 (high school): answered 320, correct 800 ✗
+
+Stage 2, Following instructions: 12/12
+  Correct meals: 5/5 · Correct order: 5/5 · Washed before feeding: yes · Washed after pigs: yes
+  Forbidden foods given (candy or lettuce): 0
+  1. Washed hands
+  2. Chickens ← Scratch grains + Crushed oyster shell
+  3. Rabbits ← Rabbit pellets + Fresh parsley
+  4. Goats ← Hay + Oats
+  5. Sheep ← Hay
+  6. Pigs ← Veggie scraps + Apple slices
+  7. Washed hands
+
+Stage 3, What would you do? (Big Five / OCEAN): 95% match to the Farm Hand profile
+  O · Openness: 3.8 / 5 (Moderately high; job posting looks for about 3.5). Curious, imaginative and quick to try new ideas.
+  C · Conscientiousness: 5.0 / 5 (High; job posting looks for about 5). Dependable, organized and careful with every detail.
+  E · Extraversion: 4.2 / 5 (High; job posting looks for about 4). Energized by people and happy to lead a group.
+  A · Agreeableness: 4.2 / 5 (High; job posting looks for about 4.5). Patient, cooperative and considerate of others.
+  N · Neuroticism: 1.2 / 5 (Low; job posting looks for about 1.5). Stays calm and steady when things go sideways.
+
+Stage 3 answers (trait score 1-5 for each)
+  S1 [O] 4: Look up what other farms do and bring back a couple of options.
+  S2 [C] 5: Do every item, double-check the gates, and stay a few extra minutes if needed.
+  S3 [E] 4: Happy to lead it if a coworker helps out.
+  S4 [A] 4: Explain my reasons and work out a middle ground together.
+  S5 [N] 2: My heart races, but I radio for help and follow the escape plan.
+  S6 [O] 4: Go if I have time, mostly out of curiosity.
+  S7 [C] 5: Text my supervisor right away, then hurry in and catch up on the schedule.
+  S8 [E] 4: Introduce myself and ask a few questions as we work.
+  S9 [A] 5: Answer again patiently, maybe explaining it a different way.
+  S10 [N] 1: Take a breath, set up water buckets, and tell my supervisor.
+  S11 [O] 5: Ask why they do it that way and try it myself.
+  S12 [C] 5: Stop, report it, and borrow a scale from another barn before mixing.
+  S13 [E] 5: Join them and get the conversation going.
+  S14 [A] 4: Finish my current step, then go help.
+  S15 [N] 1: Thank them, fix it, and move on.
+  S16 [O] 3: Fix a few things that have bugged me before.
+  S17 [C] 5: Stack it, check the count against the invoice, and log it.
+  S18 [E] 5: Walk over, crack a joke, and invite the kids to help feed the chickens.
+  S19 [A] 5: Let it go; what matters is that the farm got better.
+  S20 [N] 1: Note the details, flag it to my supervisor right away, and keep the routine going.
+  S21 [O] 3: Tell them I'll ask a coworker.
+  S22 [C] 5: Fill in what I can confirm and ask them about the rest.
+  S23 [E] 3: Do it if nobody else wants to.
+  S24 [A] 3: Say yes if they'll cover one of mine later.
+  S25 [N] 1: Stay calm and give Bob my side when he asks."
