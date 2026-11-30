@@ -16,7 +16,7 @@ function env_(name, fallback) {
 }
 
 const COLUMNS = ['candidateId', 'name', 'startedAt', 'finishedAt', 'minutes', 'overall', 'rating',
-  'mathScore', 'feedScore', 'valuesScore', 'forbiddenFoods', 'summary'];
+  'mathScore', 'feedScore', 'valuesScore', 'forbiddenFoods', 'summary', 'ocean'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();

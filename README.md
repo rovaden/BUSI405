@@ -1,6 +1,10 @@
-# Bob's Farms Hiring Game
+# Bob's Farm at Granville: Farm Skills Challenge
 
-A three-stage screening game for farmer applicants at Bob's Farms petting zoo.
+A three-stage screening game for **Farm Hand** applicants at Bob's Farm at Granville (step 2 of the hiring process on the job posting):
+
+1. **Mix the feed**: five feed-mixing math problems.
+2. **Feeding time**: mix each ration and feed the animals by the feed chart.
+3. **What would you do?**: 25 situations, 5 for each Big Five (OCEAN) trait. Produces a 1-5 score per trait, a radar chart, and a match % against the Farm Hand profile on the job posting (dependable, calm under pressure, patient, friendly).
 
 - `docs/index.html`: the game (served by GitHub Pages).
 - `data/results.csv`: one row per finished game, added automatically.

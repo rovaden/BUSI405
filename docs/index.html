@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bob's Farms Hiring Game</title>
+<title>Bob's Farm at Granville · Farm Skills Challenge</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -85,6 +85,11 @@ pre{white-space:pre-wrap;font:13.5px/1.45 ui-monospace,monospace;margin:10px 0 0
 .rv summary span:first-child{font-family:Fredoka;font-size:18px}
 .bob{animation:bob 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom}
 @keyframes bob{50%{transform:translateY(-4px)}}
+.radar{margin:14px auto 4px;max-width:660px}
+.fb a{color:var(--barn)}.radar svg{width:100%;height:auto;display:block;overflow:visible}
+.radar figcaption{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:center;font-size:14px;color:var(--soft);font-weight:700}
+.radar figcaption span{display:inline-flex;align-items:center;gap:6px}.radar figcaption i{display:inline-block;width:16px;height:10px;border-radius:3px}
+.radar figcaption i.dash{height:0;border-top:2px dashed var(--soft);border-radius:0}
 @media(prefers-reduced-motion:reduce){.bob{animation:none}.meter i{transition:none}}
 @media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}.pens{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.scene{aspect-ratio:16/9}.sign b{font-size:18px}.rv summary{grid-template-columns:90px minmax(0,1fr)}.rv summary span:last-child{grid-column:1/-1}}
@@ -104,7 +109,7 @@ pre{white-space:pre-wrap;font:13.5px/1.45 ui-monospace,monospace;margin:10px 0 0
 </svg>
 
 <div class="wrap">
- <div class="sign"><b>Bob's Farms · Petting Zoo Hiring Game</b><div class="steps" id="steps"></div></div>
+ <div class="sign"><b>Bob's Farm at Granville · Farm Skills Challenge</b><div class="steps" id="steps"></div></div>
  <div class="scene" id="scene"></div>
  <main class="card" id="app" aria-live="polite"></main>
 </div>
@@ -152,33 +157,173 @@ const RULES=[
  "Chickens get scratch grains mixed with crushed oyster shell.",
  "Today is Tuesday. Start with the chickens."
 ];
+/* Stage 3: 25 situations, 5 per Big Five (OCEAN) trait, mixed together.
+   Each option is [text, trait score 1-5]. 5 = more of the trait (for N, 5 = more easily stressed).
+   Each trait's result is the average of its 5 answers, on a 1-5 scale. */
+const TRAITS={
+ O:{n:'Openness',lo:'Prefers proven routines and familiar ways of doing things.',mid:'Open to new ideas but happy to stick with routines that work.',hi:'Curious, imaginative and quick to try new ideas.'},
+ C:{n:'Conscientiousness',lo:'More relaxed about checklists, schedules and details.',mid:'Gets the important things done; sometimes skips the extra checks.',hi:'Dependable, organized and careful with every detail.'},
+ E:{n:'Extraversion',lo:'Most comfortable with quieter, behind-the-scenes work.',mid:'Comfortable with people, but doesn\'t need the spotlight.',hi:'Energized by people and happy to lead a group.'},
+ A:{n:'Agreeableness',lo:'Direct and quick to stand firm on their own view.',mid:'Cooperative, but will push back when it matters.',hi:'Patient, cooperative and considerate of others.'},
+ N:{n:'Neuroticism',lo:'Stays calm and steady when things go sideways.',mid:'Feels the pressure but usually works through it.',hi:'Feels stress strongly and may get rattled under pressure.'}};
+/* The flyer's "Other traits": dependable and detail-focused (C), calm under pressure (low N),
+   patient (A) and friendly with visitors of all ages (E). Openness has no stated target, so a middle value. */
+const TARGET={O:3.5,C:5,E:4,A:4.5,N:1.5};
+const levelOf=s=>s<1.8?'Low':s<2.6?'Moderately low':s<3.4?'Moderate':s<4.2?'Moderately high':'High';
 const VALUES=[
- {q:"During petting hours, a young child starts pulling a goat's ear and the goat looks stressed. The parent is on their phone.",o:[
-  ["Calmly step in, show the child a gentle way to pet, and let the parent know kindly.",3],
-  ["Move the goat away without saying anything.",1],
-  ["Tell the parent loudly that their child is hurting the animal.",0],
-  ["Let it go; goats are tough and the family paid to visit.",0]]},
- {q:"At the end of your shift you notice a rabbit hiding in the corner and not touching its food.",o:[
-  ["Leave it for tomorrow's crew to deal with.",0],
-  ["Write it in the log, tell your supervisor before you leave, and check its water.",3],
-  ["Try to feed it treats until it eats.",1],
-  ["Post about it in the staff group chat and head home.",1]]},
- {q:"You realize you gave the pigs a double portion this morning. Nobody saw.",o:[
-  ["Say nothing; it was one meal.",0],
-  ["Skip their dinner to even it out without telling anyone.",1],
-  ["Tell your supervisor right away so they can adjust feeding and watch the pigs.",3],
-  ["Quietly ask a coworker if it's a big deal.",1]]},
- {q:"A coworker asks you to sign off that the goat pen was cleaned, but they skipped it to leave early.",o:[
-  ["Sign it; they'd do the same for you.",0],
-  ["Refuse to sign, offer to help them clean it, and flag it if it still isn't done.",3],
-  ["Clean it yourself and say nothing.",2],
-  ["Refuse and avoid them from now on.",1]]},
- {q:"It's a busy Saturday. A visitor insists on feeding the sheep chips from their snack bag, even after seeing the sign.",o:[
-  ["Let it slide this once; the line is long.",0],
-  ["Take the chips from them.",1],
-  ["Explain kindly that chips can make the sheep sick and offer an approved feed cup instead.",3],
-  ["Call security immediately.",1]]}
+ {t:'O',q:"Bob asks the team for ideas to make the 11:00 visitor tour more interesting.",o:[
+  ["Suggest one small change I've seen work before.",2],
+  ["Brainstorm a few new stops, like letting kids help measure feed, and offer to test one.",5],
+  ["The tour works fine; I'd keep it as it is.",1],
+  ["Look up what other farms do and bring back a couple of options.",4]]},
+ {t:'C',q:"Your shift ends in 10 minutes and the evening checklist isn't done: refill water, lock the gates and fill in the barn log.",o:[
+  ["Refill the water and lock the gates, and leave the log for tomorrow.",2],
+  ["Head out on time; the next shift can finish it.",1],
+  ["Do every item, double-check the gates, and stay a few extra minutes if needed.",5],
+  ["Finish the whole list quickly without double-checking anything.",3]]},
+ {t:'E',q:"A school group of 25 kids arrives for a tour and someone needs to lead them around the barns.",o:[
+  ["Happy to lead it if a coworker helps out.",4],
+  ["Stay out of sight until the group leaves.",1],
+  ["Volunteer right away; I love getting a group of kids excited.",5],
+  ["Let someone else lead while I keep the feeding on schedule behind the scenes.",2]]},
+ {t:'A',q:"A coworker wants to change the order of the chores you share, and you think your way works better.",o:[
+  ["Tell them their idea is wrong and take it to the supervisor.",1],
+  ["Explain my reasons and work out a middle ground together.",4],
+  ["Keep doing it my way; I know it works.",2],
+  ["Hear them out and try their way for a week, then compare.",5]]},
+ {t:'N',q:"A goat slips out of its pen during a visitor tour and starts trotting toward the parking lot.",o:[
+  ["My heart races, but I radio for help and follow the escape plan.",2],
+  ["Freeze and worry I'll be blamed; wait for someone else to handle it.",5],
+  ["Stay calm, ask visitors to step back, and lead the goat back with a feed bucket.",1],
+  ["Panic a little and chase after it, shouting for help.",4]]},
+
+ {t:'O',q:"At Barn University, the trainer offers an optional session on a new way to rotate the animals between pastures.",o:[
+  ["Skip it unless it becomes part of my job.",2],
+  ["Skip it; the way we do it now works.",1],
+  ["Go if I have time, mostly out of curiosity.",4],
+  ["Sign up right away; I like learning new ways of doing things.",5]]},
+ {t:'C',q:"Your alarm didn't go off and you're going to be 10 minutes late for the 6:00 morning feed.",o:[
+  ["Text my supervisor right away, then hurry in and catch up on the schedule.",5],
+  ["Take my time; ten minutes won't matter to the animals.",1],
+  ["Hurry in and explain when I get there.",3],
+  ["Come in late and not mention it.",2]]},
+ {t:'E',q:"It's your first day with your veteran buddy.",o:[
+  ["Keep to myself and just do what I'm shown.",1],
+  ["Introduce myself and ask a few questions as we work.",4],
+  ["Chat the whole morning and ask about everyone on the team.",5],
+  ["Mostly listen and watch until I know the routine.",2]]},
+ {t:'A',q:"On the tour, a visitor asks the same question you answered five minutes ago.",o:[
+  ["Answer briefly and keep the tour moving.",3],
+  ["Answer again patiently, maybe explaining it a different way.",5],
+  ["Pretend I didn't hear and move to the next stop.",1],
+  ["Remind them I already covered that.",2]]},
+ {t:'N',q:"It's 95°F, the water line to the goat barn breaks, and the 11:00 tour is arriving.",o:[
+  ["Get flustered and snap at a coworker.",4],
+  ["Take a breath, set up water buckets, and tell my supervisor.",1],
+  ["Feel overwhelmed and need to step away for a while.",5],
+  ["Feel stressed but work through it step by step.",2]]},
+
+ {t:'O',q:"A veteran farm hand stacks hay a different way from how you learned in training.",o:[
+  ["Ask why they do it that way and try it myself.",5],
+  ["Stick with what I know; switching methods slows me down.",1],
+  ["Try it once and see which works better.",4],
+  ["Keep doing it the training way unless I'm told to change.",2]]},
+ {t:'C',q:"You're about to mix the morning ration and the feed scale is broken.",o:[
+  ["Eyeball it; I've done it enough times.",2],
+  ["Measure with a scoop I've checked against a known weight.",4],
+  ["Skip mixing and give everyone plain hay today.",1],
+  ["Stop, report it, and borrow a scale from another barn before mixing.",5]]},
+ {t:'E',q:"At lunch, the whole crew sits together at the picnic table.",o:[
+  ["Join them and listen in.",3],
+  ["Eat alone in my car to recharge.",1],
+  ["Join them and get the conversation going.",5],
+  ["Eat quickly with them, then go check on my barn.",2]]},
+ {t:'A',q:"A coworker is struggling to get a stubborn goat back into its pen. You're in the middle of your own chores.",o:[
+  ["Not my section; keep working.",1],
+  ["Call out a tip from where I am.",2],
+  ["Drop what I'm doing and go help.",5],
+  ["Finish my current step, then go help.",4]]},
+ {t:'N',q:"Your supervisor points out a mistake you made in the barn log.",o:[
+  ["Fix it, but it bugs me for the rest of the day.",3],
+  ["Thank them, fix it, and move on.",1],
+  ["Get defensive and explain why it wasn't my fault.",4],
+  ["Worry all night that I'm going to be let go.",5]]},
+
+ {t:'O',q:"Once you're trained, you get your own barn to run your way.",o:[
+  ["Change nothing; if it isn't broken, don't fix it.",1],
+  ["Rethink the whole layout to see if a new setup saves steps.",5],
+  ["Keep the setup the last person used; it's familiar.",2],
+  ["Fix a few things that have bugged me before.",3]]},
+ {t:'C',q:"A big feed delivery arrives on Friday afternoon and needs to be stacked and recorded.",o:[
+  ["Stack it and let someone else do the paperwork.",2],
+  ["Stack it, check the count against the invoice, and log it.",5],
+  ["Leave the bags by the door for Monday.",1],
+  ["Stack it and log it; the count is probably right.",3]]},
+ {t:'E',q:"A family on the tour seems shy and hangs back from the group.",o:[
+  ["Let them hang back; they'll join in if they want to.",2],
+  ["Walk over, crack a joke, and invite the kids to help feed the chickens.",5],
+  ["Focus on the rest of the group.",1],
+  ["Smile and wave them closer when there's room.",4]]},
+ {t:'A',q:"A teammate takes credit in a team meeting for an idea you suggested.",o:[
+  ["Mention to them privately that it was my idea.",3],
+  ["Stop sharing ideas with them.",1],
+  ["Let it go; what matters is that the farm got better.",5],
+  ["Correct them in front of the team.",2]]},
+ {t:'N',q:"At the 9:00 barn check you notice a sheep limping.",o:[
+  ["Worry it's something I did and keep checking on it instead of doing my chores.",4],
+  ["Feel uneasy, but flag it and check back later.",2],
+  ["Note the details, flag it to my supervisor right away, and keep the routine going.",1],
+  ["Get so upset I can't focus for the rest of the shift.",5]]},
+
+ {t:'O',q:"A visitor asks you a question about goat behavior that you can't answer.",o:[
+  ["Give the standard tour answer and move on.",2],
+  ["Tell them I'll ask a coworker.",3],
+  ["Say I'm not sure, then look it up later because now I'm curious too.",5],
+  ["Tell them that's not something farm hands need to know.",1]]},
+ {t:'C',q:"You're filling in the barn log and see that the last shift's entry is only half done.",o:[
+  ["Leave it; it's their entry.",2],
+  ["Fill in what I can confirm and ask them about the rest.",5],
+  ["I don't usually read the log closely anyway.",1],
+  ["Add a note that the entry is incomplete.",4]]},
+ {t:'E',q:"Bob asks for someone to give a short welcome talk at the farm's open house.",o:[
+  ["Offer to set up chairs instead.",2],
+  ["Raise my hand; I'd enjoy it.",5],
+  ["Hope I'm not picked.",1],
+  ["Do it if nobody else wants to.",3]]},
+ {t:'A',q:"A coworker asks to swap a weekend shift with you at the last minute.",o:[
+  ["Say yes, even though it's a hassle.",5],
+  ["Say no and remind them they never return favors.",1],
+  ["Say yes if they'll cover one of mine later.",3],
+  ["Say no; I have plans.",2]]},
+ {t:'N',q:"A visitor complains loudly to Bob that you were rude to them, which isn't true.",o:[
+  ["Get upset and argue with the visitor.",5],
+  ["Feel annoyed, but explain calmly.",2],
+  ["Stay calm and give Bob my side when he asks.",1],
+  ["Feel anxious about it for days.",4]]}
 ];
+const ocean=()=>Object.keys(TRAITS).map(k=>{const xs=S.vals.filter(v=>v.t===k);
+ const s=xs.length?Math.round(xs.reduce((a,v)=>a+v.lvl,0)/xs.length*10)/10:1;
+ const label=levelOf(s);
+ return {k,n:TRAITS[k].n,score:s,target:TARGET[k],label,desc:s<2.6?TRAITS[k].lo:s<3.4?TRAITS[k].mid:TRAITS[k].hi,
+  fit:Math.round((1-Math.abs(s-TARGET[k])/4)*100)}});
+
+/* Pentagon radar chart: candidate scores (green fill) over the flyer's Farm Hand profile (dashed). */
+function radar(b5){const W=500,H=300,cx=250,cy=158,R=110,ang=i=>-Math.PI/2+i*2*Math.PI/5;
+ const pt=(i,v)=>{const r=R*(v-0)/5;return [cx+r*Math.cos(ang(i)),cy+r*Math.sin(ang(i))]};
+ const poly=f=>b5.map((x,i)=>pt(i,f(x)).map(n=>n.toFixed(1)).join(',')).join(' ');
+ const grid=[1,2,3,4,5].map(v=>`<polygon points="${b5.map((_,i)=>pt(i,v).join(',')).join(' ')}" fill="none" stroke="var(--line)" stroke-width="1"/>`).join('');
+ const spokes=b5.map((_,i)=>{const [x,y]=pt(i,5);return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)" stroke-width="1"/>`}).join('');
+ const ticks=[1,2,3,4,5].map(v=>{const [x,y]=pt(0,v);return `<text x="${x+5}" y="${y+4}" font-size="10.5" fill="var(--soft)">${v}</text>`}).join('');
+ const labels=b5.map((x,i)=>{const [lx,ly]=pt(i,6);const anchor=Math.abs(lx-cx)<8?'middle':lx<cx?'end':'start';
+  return `<text x="${lx}" y="${ly+(i===0?0:4)}" text-anchor="${anchor}" font-size="13" font-weight="700" fill="var(--ink)">${x.n}</text><text x="${lx}" y="${ly+(i===0?15:19)}" text-anchor="${anchor}" font-size="12" fill="var(--soft)">${x.score.toFixed(1)} / 5</text>`}).join('');
+ const dots=b5.map((x,i)=>{const [px,py]=pt(i,x.score);
+  return `<g><title>${x.n}: ${x.score.toFixed(1)} of 5 (${x.label}). Farm Hand profile: ${x.target}</title><circle cx="${px}" cy="${py}" r="14" fill="transparent"/><circle cx="${px}" cy="${py}" r="5" fill="var(--hill2)" stroke="var(--card)" stroke-width="2"/></g>`}).join('');
+ return `<figure class="radar"><svg viewBox="0 -14 ${W} ${H+14}" role="img" aria-label="Big Five radar chart. ${b5.map(x=>`${x.n} ${x.score.toFixed(1)} of 5`).join(', ')}.">
+  ${grid}${spokes}${ticks}
+  <polygon points="${poly(x=>x.target)}" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
+  <polygon points="${poly(x=>x.score)}" fill="var(--hill2)" fill-opacity=".22" stroke="var(--hill2)" stroke-width="2" stroke-linejoin="round"/>
+  ${dots}${labels}</svg>
+  <figcaption><span><i style="background:var(--hill2)"></i>Your answers</span><span><i class="dash"></i>Farm Hand profile from our job posting</span></figcaption></figure>`}
 
 /* ---------- Platform (results database) ---------- */
 let DB=null,USER=null,UID=null,CANEDIT=false,PRIOR=null,REV=null,revUnsub=null,revQ='';
@@ -213,10 +358,10 @@ function render(top=true){steps();({intro,math,feed,vals,done,review})[S.screen]
 /* ---------- Intro ---------- */
 function intro(){scene.innerHTML=sceneIntro();
  if(PRIOR){app.innerHTML=`<h2>You've already played</h2><p>Our records show you finished the game as <b>Candidate #${esc(PRIOR.candidateId)}</b>. Each person plays once, so there's nothing more to do. Thanks!</p>`;return}
- app.innerHTML=`<h2>Welcome to the barnyard!</h2>
- <p>Thanks for applying to be a farmer at Bob's Farms, where our animals are raised for our petting zoo. This game has three chores:</p>
- <p><b>1. Mix the feed</b>, five math problems.<br><b>2. Feeding time</b>, follow Bob's feeding chart exactly.<br><b>3. What would you do?</b>, five real situations from the farm.</p>
- <p class="muted">It takes about 15 minutes. Scratch paper is fine; no calculators please. You'll get a candidate number when you start.</p>
+ app.innerHTML=`<h2>Welcome to the Farm Skills Challenge!</h2>
+ <p>Thanks for applying to be a <b>Farm Hand</b> at Bob's Farm at Granville, a working farm that welcomes visitors every week. This challenge is step 2 of our hiring process and has three parts:</p>
+ <p><b>1. Mix the feed</b>, five feed-mixing math problems.<br><b>2. Feeding time</b>, mix each ration and feed the animals by the feed chart.<br><b>3. What would you do?</b>, 25 quick situations from a day on the farm.</p>
+ <p class="muted">It takes about 25 minutes. Scratch paper is fine; no calculators please. You'll get a candidate number when you start.</p>
  <label for="nm"><b>Your full name</b></label>
  <input id="nm" type="text" autocomplete="name" placeholder="First and last name" value="${esc(S.name)}">
  <div class="row"><button class="btn" id="go">Start chores</button>${CANEDIT&&DB?'<button class="btn alt" id="rv">Hiring team: view results</button>':''}</div>`;
@@ -247,9 +392,9 @@ const feeds=()=>S.log.filter(e=>e.t==='feed');
 const fedOf=a=>feeds().find(e=>e.a===a);
 function feed(){scene.innerHTML=sceneFeed();
  const blob=c=>`<span class="blob" style="background:${c}"></span>`;
- app.innerHTML=`<p class="muted"><b>Stage 2 · Feeding time</b> · Read <b>all</b> of Bob's chart first. Drag ingredients into the bucket to mix a meal, then drag the bucket onto a pen.</p>
+ app.innerHTML=`<p class="muted"><b>Stage 2 · Feeding time</b> · Read <b>all</b> of the feed chart first. Drag ingredients into the bucket to mix a meal, then drag the bucket onto a pen.</p>
  <div class="grid2">
-  <div class="clip"><h3>Bob's feeding chart</h3><ol>${RULES.map(r=>`<li>${r}</li>`).join('')}</ol></div>
+  <div class="clip"><h3>Feed chart</h3><ol>${RULES.map(r=>`<li>${r}</li>`).join('')}</ol></div>
   <div>
    <div class="row" style="margin-top:0"><button class="btn alt" id="wash">Wash hands at the sink</button></div>
    <p style="margin:14px 0 0"><b>Feed shelf</b> <span class="muted">(drag into the bucket)</span></p>
@@ -299,11 +444,11 @@ window.addEventListener('pointerup',endDrag);window.addEventListener('pointercan
 function vals(){scene.innerHTML=sceneVals();const v=VALUES[S.vi];
  app.innerHTML=`<p class="muted"><b>Stage 3 · What would you do?</b> · Situation ${S.vi+1} of ${VALUES.length}</p>
  <div class="meter"><i style="width:${S.vi/VALUES.length*100}%"></i></div>
- <p class="q">${v.q}</p><p class="muted" style="margin-top:-6px">Pick the answer closest to what you would really do.</p>
+ <p class="q">${v.q}</p><p class="muted" style="margin-top:-6px">Pick the answer closest to what you would really do. There are no trick questions.</p>
  <div class="opts" role="radiogroup">${v.o.map((o,i)=>`<button class="opt ${S.pick===i?'sel':''}" role="radio" aria-checked="${S.pick===i}" data-i="${i}">${o[0]}</button>`).join('')}</div>
  <div class="row"><button class="btn" id="nx" ${S.pick===null?'disabled':''}>${S.vi===VALUES.length-1?'See my results':'Next situation'}</button></div>`;
  app.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{S.pick=+b.dataset.i;vals()}));
- $('#nx').addEventListener('click',()=>{S.vals.push({q:S.vi+1,pick:S.pick,text:v.o[S.pick][0],pts:v.o[S.pick][1]});S.pick=null;S.vi++;
+ $('#nx').addEventListener('click',()=>{S.vals.push({q:S.vi+1,t:v.t,pick:S.pick,text:v.o[S.pick][0],lvl:v.o[S.pick][1]});S.pick=null;S.vi++;
   if(S.vi>=VALUES.length){S.end=Date.now();S.screen='done';S.rec=record();save()}render()})}
 
 /* ---------- Scoring ---------- */
@@ -317,25 +462,28 @@ function record(){
  const washAfterPigs=pigAt>-1&&S.log.slice(pigAt+1).some(e=>e.t==='wash');
  const forbidden=F.filter(x=>x.items.some(i=>i==='candy'||i==='lettuce')).length;
  const feedPts=food+order+(washBefore?1:0)+(washAfterPigs?1:0),feedMax=12;
- const v=S.vals.reduce((s,x)=>s+x.pts,0),vMax=VALUES.length*3;
+ const big5=ocean(),v=Math.round(big5.reduce((a,x)=>a+x.fit,0)/big5.length),vMax=100;
  const pct=(a,b)=>Math.round(a/b*100);
+ const oceanStr=big5.map(x=>`${x.k} ${x.score.toFixed(1)}`).join('; ');
  const overall=Math.round((pct(m,5)+pct(feedPts,feedMax)+pct(v,vMax))/3);
  const rating=overall>=85?'Strong fit':overall>=65?'Worth an interview':'Needs a closer look';
  const minutes=Math.max(1,Math.round((S.end-S.start)/60000));
- const summary=[`Bob's Farms screening results`,`Candidate #${S.id}: ${S.name}`,`Completed: ${new Date(S.end).toLocaleString()} (${minutes} min)`,`Overall: ${overall}% (${rating})`,``,
+ const summary=[`Bob's Farm at Granville · Farm Skills Challenge results`,`Candidate #${S.id}: ${S.name}`,`Completed: ${new Date(S.end).toLocaleString()} (${minutes} min)`,`Overall: ${overall}% (${rating})`,``,
   `Stage 1, Basic math: ${m}/5`,...S.math.map(x=>`  Q${x.q} (${x.level}): answered ${x.given}, correct ${x.correct} ${x.ok?'✓':'✗'}`),``,
   `Stage 2, Following instructions: ${feedPts}/${feedMax}`,`  Correct meals: ${food}/5 · Correct order: ${order}/5 · Washed before feeding: ${washBefore?'yes':'no'} · Washed after pigs: ${washAfterPigs?'yes':'no'}`,
   `  Forbidden foods given (candy or lettuce): ${forbidden}`,...S.log.map((e,i)=>`  ${i+1}. ${e.t==='wash'?'Washed hands':`${NAMES[e.a]} ← ${e.items.map(ingName).join(' + ')}`}`),``,
-  `Stage 3, Behavioral values: ${v}/${vMax}`,...S.vals.map(x=>`  S${x.q} (${x.pts}/3): ${x.text}`)].join('\n');
+  `Stage 3, What would you do? (Big Five / OCEAN): ${v}% match to the Farm Hand profile`,
+  ...big5.map(x=>`  ${x.k} · ${x.n}: ${x.score.toFixed(1)} / 5 (${x.label}; job posting looks for about ${x.target}). ${x.desc}`),``,
+  `Stage 3 answers (trait score 1-5 for each)`,...S.vals.map(x=>`  S${x.q} [${x.t}] ${x.lvl}: ${x.text}`)].join('\n');
  return {candidateId:S.id,name:S.name,startedAt:new Date(S.start).toISOString(),finishedAt:new Date(S.end).toISOString(),minutes,overall,rating,
-  mathScore:m,mathMax:5,feedScore:feedPts,feedMax,valuesScore:v,valuesMax:vMax,forbiddenFoods:forbidden,
+  mathScore:m,mathMax:5,feedScore:feedPts,feedMax,valuesScore:v,valuesMax:vMax,forbiddenFoods:forbidden,ocean:oceanStr,big5,
   math:S.math,feedLog:S.log,values:S.vals,summary,
   pm:pct(m,5),pf:pct(feedPts,feedMax),pv:pct(v,vMax)}}
 
 async function save(){const r=S.rec;S.saved='saving';
  try{
   if(DB){const key=CANEDIT?'c'+r.candidateId:UID;await DB.collection('results').doc(key).set(r);S.saved='ok'}
-  else if(RESULTS_URL){await fetch(RESULTS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...r,math:undefined,feedLog:undefined,values:undefined})});S.saved='ok'}
+  else if(RESULTS_URL){await fetch(RESULTS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...r,math:undefined,feedLog:undefined,values:undefined,big5:undefined})});S.saved='ok'}
   else S.saved='none';
  }catch(e){S.saved='err'}
  if(S.screen==='done')render(false)}
@@ -351,8 +499,13 @@ function done(){scene.innerHTML=sceneIntro();const r=S.rec;
  <div class="res">
   <div><span>Stage 1 · Basic math</span><b class="n">${r.mathScore} / 5</b><div class="meter" style="grid-column:1/-1"><i style="width:${r.pm}%"></i></div></div>
   <div><span>Stage 2 · Following instructions</span><b class="n">${r.feedScore} / ${r.feedMax}</b><div class="meter" style="grid-column:1/-1"><i style="width:${r.pf}%"></i></div></div>
-  <div><span>Stage 3 · Behavioral values</span><b class="n">${r.valuesScore} / ${r.valuesMax}</b><div class="meter" style="grid-column:1/-1"><i style="width:${r.pv}%"></i></div></div>
+  <div><span>Stage 3 · What would you do? (match to the Farm Hand profile)</span><b class="n">${r.valuesScore}%</b><div class="meter" style="grid-column:1/-1"><i style="width:${r.pv}%"></i></div></div>
  </div>
+ <h3 style="margin-top:22px">Your OCEAN report</h3>
+ <p class="muted" style="margin:6px 0 0">Your answers to the 25 situations, scored 1 to 5 on each of the Big Five personality traits. The dashed outline shows the Farm Hand traits from our job posting: dependable and detail-focused, calm under pressure, patient, and friendly with visitors. This is an estimate, not a clinical personality test, and no trait is good or bad on its own.</p>
+ ${radar(r.big5)}
+ <div class="res">${r.big5.map(x=>`<div><span><b>${x.k}</b> · ${x.n}</span><b class="n">${x.score.toFixed(1)} / 5 · ${x.label}</b><div class="meter" style="grid-column:1/-1"><i style="width:${x.score/5*100}%"></i></div><span class="muted" style="grid-column:1/-1;font-size:14.5px">${x.desc}</span></div>`).join('')}</div>
+ <p class="fb">What's next: the hiring team reviews every result, and selected candidates are invited to an interview. Every candidate gets the same questions, scored the same way. Questions? Email <a href="mailto:jstinson@bobsfarm.com">jstinson@bobsfarm.com</a>.</p>
  ${r.forbiddenFoods?`<p class="fb no">Heads up for the hiring team: ${r.forbiddenFoods} animal${r.forbiddenFoods>1?'s were':' was'} given a food the chart says never to give.</p>`:''}
  <details><summary>Full results for the hiring team</summary><pre>${esc(r.summary)}</pre>
  <div class="row"><button class="btn" id="cp">Copy results</button><span class="muted" id="cpm"></span></div></details>
@@ -377,7 +530,7 @@ function review(){scene.innerHTML=sceneIntro();
 function drawRev(){const el=$('#rl');if(!el||!REV)return;const q=revQ.trim().toLowerCase().replace(/^#/,'');
  const rows=REV.filter(r=>!q||String(r.candidateId).includes(q)||String(r.name).toLowerCase().includes(q));
  el.innerHTML=!REV.length?'<p class="muted">No candidates have finished yet.</p>':!rows.length?'<p class="muted">No candidate matches that search.</p>':
-  rows.map(r=>`<details class="rv"><summary><span>#${esc(r.candidateId)}</span><span>${esc(r.name)} <span class="muted" style="font-weight:600">· ${esc(new Date(r.finishedAt).toLocaleDateString())}</span></span><span>${esc(r.overall)}% · ${esc(r.rating)}</span></summary><pre>${esc(r.summary)}</pre></details>`).join('')}
+  rows.map(r=>`<details class="rv"><summary><span>#${esc(r.candidateId)}</span><span>${esc(r.name)} <span class="muted" style="font-weight:600">· ${esc(new Date(r.finishedAt).toLocaleDateString())}</span></span><span>${esc(r.overall)}% · ${esc(r.rating)}</span></summary>${r.big5?radar(r.big5):''}<pre>${esc(r.summary)}</pre></details>`).join('')}
 
 render();
 
