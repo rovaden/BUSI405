@@ -1,2 +1,26 @@
 candidateId,name,startedAt,finishedAt,minutes,overall,rating,mathScore,feedScore,valuesScore,forbiddenFoods,summary
 "000000","TEST ROW (delete me)","","2026-11-30T15:27:18.206Z","","0","","","","","",""
+"123456","Test Person","2026-11-30T20:33:52.262Z","2026-11-30T20:35:52.281Z","2","33","Needs a closer look","0","0","15","0","Bob's Farms screening results
+Candidate #123456: Test Person
+Completed: 11/30/2026, 3:35:52 PM (2 min)
+Overall: 33% (Needs a closer look)
+
+Stage 1, Basic math: 0/5
+
+Stage 2, Following instructions: 0/12
+  Correct meals: 0/5 · Correct order: 0/5 · Washed before feeding: no · Washed after pigs: no
+  Forbidden foods given (candy or lettuce): 0
+
+Stage 3, Work style (Big Five) job fit: 15/15
+  S1 Openness (High, fit 3/3): Brainstorm a few new ideas, like a short 'meet the animals' talk, and offer to try one out.
+  S2 Conscientiousness (High, fit 3/3): Do every item, double-check the gates, and stay a few extra minutes if needed.
+  S3 Extraversion (Moderately high, fit 3/3): Happy to lead it if a coworker helps out.
+  S4 Agreeableness (High, fit 3/3): Hear them out and try their way for a week, then compare.
+  S5 Neuroticism (Moderately low, fit 3/3): My heart races, but I radio for help and follow the escape plan.
+
+Big Five snapshot (rough estimate, one situation per trait; not a validated test)
+  O · Openness: High. Curious, imaginative and open to trying new ideas.
+  C · Conscientiousness: High. Organized, careful and follows through on every task.
+  E · Extraversion: Moderately high. Energized by people and happy to take the lead with groups.
+  A · Agreeableness: High. Cooperative, patient and considerate of others.
+  N · Neuroticism: Moderately low. Stays calm and steady when things go wrong."
