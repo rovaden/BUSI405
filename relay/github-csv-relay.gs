@@ -5,11 +5,15 @@
  * hidden in Script Properties, never in the public website.
  */
 
-// STEP 5a: fill these in.
-const GH_OWNER  = 'YOUR-GITHUB-USERNAME';   // e.g. 'allison-farms'
-const GH_REPO   = 'bobs-farm-game';         // the repository that holds data/results.csv
-const GH_BRANCH = 'main';
-const GH_PATH   = 'data/results.csv';
+// STEP 5a: settings come from Project Settings > Script Properties (Apps Script's
+// version of environment variables). Copy the names and values from your local .env
+// file (see .env.example). Nothing sensitive lives in this file.
+function env_(name, fallback) {
+  const v = PropertiesService.getScriptProperties().getProperty(name);
+  if (v) return v;
+  if (fallback !== undefined) return fallback;
+  throw new Error('Add ' + name + ' under Project Settings > Script Properties.');
+}
 
 const COLUMNS = ['candidateId', 'name', 'startedAt', 'finishedAt', 'minutes', 'overall', 'rating',
   'mathScore', 'feedScore', 'valuesScore', 'forbiddenFoods', 'summary'];
@@ -28,8 +32,11 @@ function doPost(e) {
 }
 
 function appendRow_(d) {
-  const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
-  if (!token) throw new Error('Add GITHUB_TOKEN under Project Settings > Script Properties.');
+  const token     = env_('GITHUB_TOKEN');
+  const GH_OWNER  = env_('GH_OWNER');
+  const GH_REPO   = env_('GH_REPO');
+  const GH_BRANCH = env_('GH_BRANCH', 'main');
+  const GH_PATH   = env_('GH_PATH', 'data/results.csv');
   const url = 'https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_PATH;
   const headers = {
     Authorization: 'Bearer ' + token,
